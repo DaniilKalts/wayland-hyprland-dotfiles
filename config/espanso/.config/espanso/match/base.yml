@@ -69,3 +69,25 @@ matches:
   - regex: ";t;(?P<name>[A-Za-z_][\\w.-]*);"
     force_mode: clipboard
     replace: "<{{name}}>\n$|$\n</{{name}}>"
+
+  # PL/SQL lab trigger template (created DISABLED, enable after the "without" test).
+  - trigger: ";pl_trigger"
+    force_mode: clipboard
+    replace: |-
+      CREATE OR REPLACE TRIGGER trg_TABLE_ACTION
+          BEFORE INSERT OR UPDATE OF COLUMN_NAME OR DELETE ON TABLE_NAME
+          FOR EACH ROW
+          DISABLE
+          WHEN (OLD.COLUMN_NAME <> NEW.COLUMN_NAME)
+      BEGIN
+          IF INSERTING THEN
+              :NEW.COLUMN_NAME := NEW_VALUE;
+          ELSIF UPDATING THEN
+              INSERT INTO HISTORY_TABLE (TABLE_ID, OLD_VALUE, NEW_VALUE)
+              VALUES (:OLD.id, :OLD.COLUMN_NAME, :NEW.COLUMN_NAME);
+          ELSIF DELETING THEN
+              RAISE_APPLICATION_ERROR(-20001, 'ERROR_MESSAGE');
+          END IF;
+
+          DBMS_OUTPUT.PUT_LINE('Trigger: MESSAGE');
+      END;

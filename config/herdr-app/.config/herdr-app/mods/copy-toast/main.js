@@ -2,7 +2,7 @@
 // - mouse selection (copy_on_select): once the clipboard actually changes
 // - Ctrl+Shift+C / Ctrl+Insert: bound to "copy-toast.copy" in keys.json
 import { View, div } from "gpui-kit";
-import { focused, run, notify, nextCommand, panes, exec, openOverlay } from "herdr";
+import { focused, run, notify, nextCommand, panes, exec, openOverlay, shared, setShared } from "herdr";
 
 const key = (s) => (s ? `${s.start.row},${s.start.col}-${s.end.row},${s.end.col}` : null);
 async function clip() {
@@ -83,6 +83,14 @@ export default class CopyToast extends View {
         if (c === "palette") {
           // Herdr's palette design with a strict search (mods/my-palette).
           openOverlay({ mod: "my-palette", kind: "dialog", width: 640, height: 460 });
+        }
+        if (c === "keys") {
+          // Grouped, readable keybind list (mods/my-keys).
+          openOverlay({ mod: "my-keys", kind: "dialog", width: 640, height: 560 });
+        }
+        if (c === "sortagents") {
+          // Toggle the agents list sort (same value the sidebar's "Sort agents" menu sets).
+          setShared("agents.sort", (shared("agents.sort") ?? "priority") === "priority" ? "grouped" : "priority");
         }
         if (c === "copy") { const f = focused(); run("terminal.copy"); if (f?.selection) { toast(); run("terminal.clear_selection", { terminal: f.terminal }); } }
       }

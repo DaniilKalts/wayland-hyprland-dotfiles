@@ -4,16 +4,19 @@
 import Prompt from "./prompt.js";
 import { run, props, closeOverlay, spaces } from "herdr";
 
+// First number not already used as a name (closing "2" of 1,2,3 gives "2", not a second "3").
+const freeNumber = (names) => { const used = new Set(names); let n = 1; while (used.has(String(n))) n++; return String(n); };
+
 export default class TabPrompt extends Prompt {
   submit() {
     const p = props();
     closeOverlay(p.overlay);
     const typed = this.text.trim();
     if (p.what === "space") {
-      run("space.new", { name: typed || String(spaces().length + 1), tab: "1" });
+      run("space.new", { name: typed || freeNumber(spaces().map((s) => s.name)), tab: "1" });
     } else {
-      const n = (spaces().find((s) => s.active)?.tabs?.length ?? 0) + 1;
-      run("tab.new", { name: typed || String(n) });
+      const tabs = spaces().find((s) => s.active)?.tabs ?? [];
+      run("tab.new", { name: typed || freeNumber(tabs.map((t) => t.name)) });
     }
   }
 }

@@ -53,6 +53,8 @@ end))
 hl.bind(mod .. " + F", onActiveWindow(function(window)
     if window.fullscreen == 0 then
         hl.dispatch(hl.dsp.window.fullscreen({ action = "set" }))
+    else
+        hl.dispatch(hl.dsp.window.fullscreen({ action = "unset" }))
     end
 end))
 
@@ -94,7 +96,6 @@ exec(mod .. " + T", "herdr-app")
 exec(mod .. " + M", terminal .. " btop")
 exec(mod .. " + E", "thunar ~")
 exec(mod .. " + D", "wofi --show drun")
-exec(mod .. " + V", "obs")
 exec(mod .. " + Escape", "hyprlock")
 exec(mod .. " + Q", bin .. "powermenu.sh")
 exec(mod .. " + C", bin .. "aimenu.sh")

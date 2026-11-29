@@ -3,3 +3,4 @@ keyboard_layout:
 search_shortcut: off
 key_delay: 0
 inject_delay: 0
+show_notifications: false

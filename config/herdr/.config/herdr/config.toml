@@ -47,3 +47,24 @@ type = "popup"
 command = "sh ~/.config/herdr/find-agents.sh"
 width = "80%"
 height = "55%"
+
+# herdr-sidebar plugin
+[[keys.command]]
+key = "ctrl+shift+e"
+type = "shell"
+command = "herdr plugin action invoke open-sidebar --plugin herdr-sidebar"
+
+[[keys.command]]
+key = "ctrl+shift+g"
+type = "shell"
+command = "herdr plugin action invoke open-git --plugin herdr-sidebar"
+
+[[keys.command]]
+key = "ctrl+shift+o"
+type = "shell"
+command = "herdr plugin action invoke quick-open --plugin herdr-sidebar"
+
+[[keys.command]]
+key = "ctrl+shift+f"
+type = "shell"
+command = "herdr plugin action invoke show-search --plugin herdr-sidebar"

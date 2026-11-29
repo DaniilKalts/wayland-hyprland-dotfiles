@@ -29,7 +29,7 @@ export default class ToastDesktop extends Toast {
       args.push(n.title ?? "Herdr");
       if (n.body) args.push(n.body);
       exec("notify-send", args).catch(() => {});
-      closeOverlay(n.overlay);
+      if (n.overlay) closeOverlay(n.overlay);
     }
   }
 }
