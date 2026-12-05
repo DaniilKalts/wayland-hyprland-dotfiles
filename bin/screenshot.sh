@@ -32,9 +32,18 @@ copy() {
     (sleep 10 && rm -f "$file") &
 }
 
+# Capture to a temp file first: piping straight into satty makes it fail with
+# "couldn't load image from stdin" when the slurp selection is cancelled.
+annotate() {
+    tmp="$(mktemp --suffix=.png)"
+    trap 'rm -f "$tmp"' EXIT
+    capture "$1" "$tmp" || exit 0
+    satty --filename "$tmp"
+}
+
 # Saved files are announced by screenshot-watcher.sh.
 case "$mode" in
-    fullscreen | region) capture "$mode" - | satty --filename - ;;
+    fullscreen | region) annotate "$mode" ;;
     fullscreen-save | region-save) capture "${mode%-save}" "$dir/screenshot-$(date +%Y%m%d-%H%M%S).png" ;;
     fullscreen-copy | region-copy) copy "${mode%-copy}" ;;
     *) echo "$usage" >&2; exit 1 ;;
