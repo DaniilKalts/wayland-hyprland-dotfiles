@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-MENU_LINES=6
+MENU_HEIGHT=252
 source "${0%/*}/menu-lib.sh"
 
 ICON_LOCK=""

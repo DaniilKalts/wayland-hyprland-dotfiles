@@ -79,7 +79,7 @@
 - **Float / tile / fullscreen the window** - `super + s` / `super + n` / `super + f`
 - **Application menu** - `super + d`
 - **Power menu** - `super + q`
-- **AI menu** - `super + c`
+- **AI menu** - `super + a`
 - **IDE menu** - `super + i`
 - **Clipboard history** - `super + shift + c`
 - **Wallpaper selector** - `super + shift + s`
