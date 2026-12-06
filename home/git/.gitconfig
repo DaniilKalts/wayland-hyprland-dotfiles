@@ -5,6 +5,11 @@
 [delta]
 	syntax-theme = Dracula
 	features = side-by-side line-numbers decorations
+	navigate = true
+[interactive]
+	diffFilter = delta --color-only
+[diff]
+	colorMoved = default
 [color]
 	ui = auto
 [init]
@@ -14,4 +19,8 @@
 [include]
 	path = ~/.gitconfig.local
 [merge]
-	conflictstyle = diff3
+	conflictstyle = zdiff3
+[rerere]
+	enabled = true
+[fetch]
+	prune = true

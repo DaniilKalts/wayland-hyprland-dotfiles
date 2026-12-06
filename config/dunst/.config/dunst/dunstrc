@@ -5,7 +5,6 @@
 [global]
   monitor              = 0
   follow               = mouse
-  shrink               = no
   padding              = 16
   horizontal_padding   = 16
 
@@ -35,7 +34,8 @@
   icon_position        = left
   min_icon_size        = 32
   max_icon_size        = 64
-  icon_path            = /usr/share/icons/breeze-dark/status/64:/usr/share/icons/breeze-dark/actions/64:/usr/share/icons/Adwaita/64x64/status:/usr/share/icons/hicolor/64x64/apps
+  icon_theme           = "Papirus-Dark, Adwaita"
+  enable_recursive_icon_lookup = true
 
   sticky_history       = yes
   history_length       = 20
