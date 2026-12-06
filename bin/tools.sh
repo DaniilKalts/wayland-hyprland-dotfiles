@@ -103,7 +103,7 @@ TOOLS=(
 
     "Clipboard|wl-copy|copy text: echo hi, then wl-copy  (file: wl-copy < file.txt)||learn"
     "Clipboard|wl-paste|paste clipboard here: wl-paste  (in kitty: Ctrl+Shift+V)||learn"
-    "Clipboard|clipse|clipboard history (Super+C)||learn"
+    "Clipboard|clipse|clipboard history: search, delete, pin||learn"
 
     "Fun|tty-clock|big clock (tty-clock -c)||"
     "Fun|cmatrix|Matrix rain||"

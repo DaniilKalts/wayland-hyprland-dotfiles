@@ -81,7 +81,6 @@
 - **Power menu** - `super + q`
 - **AI menu** - `super + a`
 - **IDE menu** - `super + i`
-- **Clipboard history** - `super + c`
 - **Wallpaper selector** - `super + shift + s`
 - **Screenshot the screen to a file** - `super + p`
 - **Screenshot a region and annotate it** - `super + shift + p`
