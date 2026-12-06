@@ -51,8 +51,6 @@ const NAMES = {
   "terminal.search": ["Terminal", "Search in terminal"],
 
   "layout.toggle:sidebar": ["Window", "Toggle sidebar"],
-  "copy-toast.files": ["Window", "Toggle Files panel"],
-  "copy-toast.changes": ["Window", "Toggle Changes panel"],
   "layout.switch": ["Window", "Switch layout"],
   "app.zoom_in": ["Window", "Zoom in"],
   "app.zoom_out": ["Window", "Zoom out"],

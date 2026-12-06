@@ -46,12 +46,16 @@ if [[ "$TERM" == linux ]]; then
 fi
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
+# zsh-completions is not a real plugin: its completions go on fpath before compinit.
+fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
+
+# Order matters: syntax-highlighting wraps the widgets defined before it,
+# and history-substring-search must load after syntax-highlighting.
 plugins=(
   git
-  zsh-syntax-highlighting
-  zsh-autosuggestions
-  zsh-completions
   you-should-use
+  zsh-autosuggestions
+  zsh-syntax-highlighting
   zsh-history-substring-search
 )
 
@@ -167,6 +171,22 @@ zle -N fzf-file-widget
 zle -N fzf_preview
 zle -N rg_fzf_preview
 
+# Accept the whole autosuggestion and put the cursor at the end of the line.
+autosuggest-accept-full() {
+  zle autosuggest-accept
+  CURSOR=${#BUFFER}
+}
+zle -N autosuggest-accept-full
+ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
+
+# Open yazi (cd to its last directory on quit).
+yazi-widget() {
+  zle -I
+  yy </dev/tty
+  zle reset-prompt
+}
+zle -N yazi-widget
+
 bindkey -v
 bindkey -M viins 'jk' enter-vi-normal-mode
 () {
@@ -174,10 +194,19 @@ bindkey -M viins 'jk' enter-vi-normal-mode
   for keymap in viins vicmd; do
     bindkey -M $keymap '^[a' autosuggest-accept
     bindkey -M $keymap '^A' autosuggest-accept
+    bindkey -M $keymap '^Y' autosuggest-accept-full
     bindkey -M $keymap '^R' fzf-history-widget
     bindkey -M $keymap '^F' fzf-file-widget
     bindkey -M $keymap '^P' fzf_preview
     bindkey -M $keymap '^G' rg_fzf_preview
-    bindkey -M $keymap '^E' edit-command-line
+    bindkey -M $keymap '^E' yazi-widget
+    bindkey -M $keymap '^[[A' history-substring-search-up
+    bindkey -M $keymap '^[[B' history-substring-search-down
+    bindkey -M $keymap '^[OA' history-substring-search-up
+    bindkey -M $keymap '^[OB' history-substring-search-down
   done
 }
+bindkey -M vicmd 'k' history-substring-search-up
+bindkey -M vicmd 'j' history-substring-search-down
+
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"

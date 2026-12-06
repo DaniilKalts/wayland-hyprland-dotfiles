@@ -25,7 +25,7 @@
   markup               = full
   format               = "<b>%s</b>\n%b"
   alignment            = left
-  show_age_threshold   = 60
+  show_age_threshold   = -1
   word_wrap            = yes
   ignore_newline       = no
   stack_duplicates     = true
@@ -94,3 +94,9 @@
   urgency              = normal
   frame_color          = "#8AE6FA"
   timeout              = 10
+
+# herdr sends "needs you" as critical; keep it dark instead of the red critical style.
+[herdr]
+  appname              = "Herdr"
+  background           = "#282A36"
+  foreground           = "#F8F8F2"

@@ -1,3 +1,4 @@
 # Written by herdr-app into every mod folder on start
 gpui-kit.d.ts
 jsconfig.json
+*.bak*
