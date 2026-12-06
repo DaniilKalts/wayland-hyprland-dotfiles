@@ -66,8 +66,8 @@ matches:
     replace: 'git commit -m "$|$'
 
   # ;t;name;  ->  <name>\n|\n</name>   (cursor on the middle line)
+  # Typed, not pasted (faster): newlines are sent as Enter.
   - regex: ";t;(?P<name>[A-Za-z_][\\w.-]*);"
-    force_mode: clipboard
     replace: "<{{name}}>\n$|$\n</{{name}}>"
 
   # PL/SQL lab trigger template (created DISABLED, enable after the "without" test).

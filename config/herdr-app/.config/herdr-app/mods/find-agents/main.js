@@ -1,4 +1,4 @@
-// Ctrl-F: find an agent or a tab. Grouped under their space, same look as the
+// Ctrl-I: find an agent or a tab. Grouped under their space, same look as the
 // sidebar. Every agent (sub-agents too) is its own row, named as the Agents
 // list names it; tabs without an agent get one row each.
 // Search: every word must match; name > program / tab / space > full title.

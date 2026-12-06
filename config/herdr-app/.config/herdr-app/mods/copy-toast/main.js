@@ -2,7 +2,14 @@
 // - mouse selection (copy_on_select): once the clipboard actually changes
 // - Ctrl+Shift+C / Ctrl+Insert: bound to "copy-toast.copy" in keys.json
 import { View, div } from "gpui-kit";
-import { focused, run, notify, nextCommand, panes, exec, openOverlay, shared, setShared } from "herdr";
+import { focused, run, notify, nextCommand, panes, exec, openOverlay, shared, setShared, layout } from "herdr";
+
+function find(node, id) {
+  if (!node) return null;
+  if (node.id === id) return node;
+  for (const c of node.children ?? []) { const r = find(c, id); if (r) return r; }
+  return null;
+}
 
 const key = (s) => (s ? `${s.start.row},${s.start.col}-${s.end.row},${s.end.col}` : null);
 async function clip() {
@@ -91,6 +98,12 @@ export default class CopyToast extends View {
         if (c === "sortagents") {
           // Toggle the agents list sort (same value the sidebar's "Sort agents" menu sets).
           setShared("agents.sort", (shared("agents.sort") ?? "priority") === "priority" ? "grouped" : "priority");
+        }
+        if (c === "files" || c === "changes") {
+          // Same as clicking the Files / Changes button in the top bar (mods/my-tabs).
+          const root = layout(), panel = find(root, "panel"), body = find(root, "panel-body");
+          if (panel && !panel.hidden && body?.active === c) run("layout.hide", { id: "panel" });
+          else { run("layout.select", { stack: "panel-body", child: c }); run("layout.show", { id: "panel" }); }
         }
         if (c === "copy") { const f = focused(); run("terminal.copy"); if (f?.selection) { toast(); run("terminal.clear_selection", { terminal: f.terminal }); } }
       }

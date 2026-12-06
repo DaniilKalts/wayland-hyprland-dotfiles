@@ -28,7 +28,7 @@ next_agent         = "ctrl+a"
 new_workspace = "ctrl+n"
 rename_workspace   = "ctrl+shift+r"
 switch_workspace   = "ctrl+shift+1..9"
-zoom               = "ctrl+z"
+zoom               = "ctrl+f"
 
 [ui]
 status_indicators = "dots"
@@ -42,7 +42,7 @@ type = "shell"
 command = "~/.local/bin/herdr-spiral-split.sh"
 
 [[keys.command]]
-key = "ctrl+f"
+key = "ctrl+i"
 type = "popup"
 command = "sh ~/.config/herdr/find-agents.sh"
 width = "80%"
