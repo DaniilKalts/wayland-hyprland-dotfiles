@@ -17,6 +17,7 @@
     "memory",
     "clock",
     "pulseaudio",
+    "bluetooth",
     "network",
     "battery",
     "custom/notification",
@@ -75,6 +76,19 @@
       ]
     },
     "on-click": "pavucontrol"
+  },
+  "bluetooth": {
+    "format": "󰂯",
+    "format-off": "󰂲",
+    "format-disabled": "󰂲",
+    "format-connected": "󰂱 {device_alias}",
+    "format-connected-battery": "󰂱 {device_alias} {device_battery_percentage}%",
+    "tooltip-format": "{controller_alias}: {num_connections} connected",
+    "tooltip-format-off": "Bluetooth is off",
+    "tooltip-format-connected": "{controller_alias}: {num_connections} connected\n\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "tooltip-format-enumerate-connected-battery": "{device_alias}  {device_battery_percentage}%",
+    "on-click": "kitty -e bluetui"
   },
   "network": {
     "format-wifi": " {essid}",

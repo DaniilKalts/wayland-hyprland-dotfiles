@@ -48,6 +48,7 @@ window#waybar>box {
 
 #clock,
 #pulseaudio,
+#bluetooth,
 #custom-power,
 #custom-notification,
 #cpu,
@@ -63,6 +64,8 @@ window#waybar>box {
 
 #language {
   color: #FF79C6;
+  /* "* { min-width: 0 }" lets GTK squeeze this label to "…" when the bar relayouts. */
+  min-width: 50px;
 }
 
 #cpu {
@@ -110,6 +113,15 @@ window#waybar>box {
 }
 
 #pulseaudio.muted {
+  color: #6272A4;
+}
+
+#bluetooth {
+  color: #8BE9FD;
+}
+
+#bluetooth.off,
+#bluetooth.disabled {
   color: #6272A4;
 }
 
