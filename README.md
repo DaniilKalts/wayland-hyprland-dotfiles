@@ -75,6 +75,8 @@
 - **Close the focused window** - `super + w`
 - **Switch to a workspace** - `super + 1-9`
 - **Move the window to a workspace** - `super + shift + 1-9`
+- **Move the window left / down / up / right** - `super + shift + h/j/k/l`
+- **Hide / show all windows on the workspace** - `super + v`
 - **Focus a neighbouring window** - `super + h/j/k/l`
 - **Float / tile / fullscreen the window** - `super + s` / `super + n` / `super + f`
 - **Application menu** - `super + d`

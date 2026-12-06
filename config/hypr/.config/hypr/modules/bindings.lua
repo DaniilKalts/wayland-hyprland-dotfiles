@@ -1,4 +1,5 @@
 local shared = require("modules.shared")
+local visibility = require("modules.visibility")
 local mod = shared.mod
 local bin = "~/.local/bin/"
 local terminal = "kitty --directory ~"
@@ -69,7 +70,7 @@ for key, direction in pairs({ H = "left", J = "down", K = "up", L = "right" }) d
     hl.bind(mod .. " + " .. key, hl.dsp.focus({ direction = direction }))
 end
 
-for key, direction in pairs({ J = "down", K = "up", L = "right" }) do
+for key, direction in pairs({ H = "left", J = "down", K = "up", L = "right" }) do
     hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ direction = direction }))
 end
 
@@ -101,7 +102,8 @@ exec(mod .. " + Escape", "loginctl lock-session")
 exec(mod .. " + Q", bin .. "powermenu.sh")
 exec(mod .. " + A", bin .. "aimenu.sh")
 exec(mod .. " + I", bin .. "idemenu.sh")
-exec(mod .. " + SHIFT + H", bin .. "toggle-window-visibility.sh")
+-- Hide every window on this workspace, or bring them back (also 3-finger swipe down/up).
+hl.bind(mod .. " + V", visibility.toggle)
 exec(mod .. " + SHIFT + S", "waypaper")
 exec(mod .. " + B", "killall -SIGUSR1 waybar")
 exec(mod .. " + SHIFT + B", "killall -SIGUSR2 waybar")
