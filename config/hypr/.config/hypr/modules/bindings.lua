@@ -122,6 +122,12 @@ exec("ALT + X", browse .. "https://excalidraw.com/")
 exec("ALT + L", browse .. "https://leetcode.com/")
 exec("ALT + Q", browse .. "https://monkeytype.com/")
 
+-- Magnifier lens (wayloupe, on a frozen snapshot: live capture loops on Hyprland).
+-- Super+= opens it or zooms in, Super+- zooms out, Super+0 (or right-click) closes it.
+exec(mod .. " + equal", "wayloupe zoom in 2>/dev/null || wayloupe start --frozen --zoom 2")
+exec(mod .. " + minus", "wayloupe zoom out")
+exec(mod .. " + 0", "wayloupe stop")
+
 exec(mod .. " + P", bin .. "screenshot.sh fullscreen-save")
 exec(mod .. " + SHIFT + P", bin .. "screenshot.sh region")
 exec(mod .. " + CTRL + P", bin .. "screenshot.sh fullscreen-copy")

@@ -194,7 +194,7 @@ header "Installing AUR Packages"
 
 AUR_PACKAGES=(
     # Desktop: Hyprland & Wayland
-    espanso-wayland waypaper clipse
+    espanso-wayland waypaper clipse wayloupe
 
     # Editors
     cursor-bin visual-studio-code-bin antigravity
