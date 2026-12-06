@@ -207,6 +207,14 @@ wifitui-widget() {
 }
 zle -N wifitui-widget
 
+# Open bluetui (Bluetooth manager); Ctrl+Shift+B reaches zsh as ESC[98;6u.
+bluetui-widget() {
+  zle -I
+  bluetui </dev/tty
+  zle reset-prompt
+}
+zle -N bluetui-widget
+
 bindkey -v
 bindkey -M viins 'jk' enter-vi-normal-mode
 () {
@@ -223,6 +231,7 @@ bindkey -M viins 'jk' enter-vi-normal-mode
     bindkey -M $keymap '^[[101;6u' yazi-widget
     bindkey -M $keymap '^[[99;6u' clipse-widget
     bindkey -M $keymap '^[[119;6u' wifitui-widget
+    bindkey -M $keymap '^[[98;6u' bluetui-widget
     bindkey -M $keymap '^[[A' history-substring-search-up
     bindkey -M $keymap '^[[B' history-substring-search-down
     bindkey -M $keymap '^[OA' history-substring-search-up
