@@ -20,7 +20,7 @@
     "nextPage": "right",
     "prevPage": "left",
     "preview": "space",
-    "quit": "esc",
+    "quit": "q",
     "remove": "backspace",
     "selectDown": "shift+down",
     "selectSingle": "s",

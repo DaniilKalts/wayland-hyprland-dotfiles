@@ -78,15 +78,16 @@
     "ctrl-z": "pane.zoom",
     "ctrl-o": "copy-toast.sortagents",
     "ctrl-w": "copy-toast.closetab",
-    "ctrl-x": "copy-toast.closepane",
-    "ctrl-shift-w": "space.close"
+    "ctrl-x": "copy-toast.closepane"
   },
   "terminal": {
     "ctrl-backspace": "send:\u0017",
     "ctrl-left": "send:\u001bb",
     "ctrl-right": "send:\u001bf",
-    "ctrl-shift-c": "copy-toast.copy",
+    "ctrl-shift-c": "send:\u001b[99;6u",
     "ctrl-shift-v": "terminal.paste",
+    "ctrl-shift-w": "send:\u001b[119;6u",
+    "ctrl-shift-e": "send:\u001b[101;6u",
     "ctrl-v": "terminal.paste",
     "ctrl-shift-f": "terminal.search",
     "ctrl-insert": "copy-toast.copy",

@@ -10,7 +10,7 @@ red = "reset"
 [keys]
 close_tab = "ctrl+w"
 close_pane = "ctrl+x"
-close_workspace = "ctrl+shift+w"
+close_workspace = "ctrl+alt+w"
 previous_workspace = "ctrl+shift+s"
 cycle_pane_previous = "ctrl+shift+p"
 cycle_pane_next = "ctrl+p"

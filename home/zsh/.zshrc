@@ -181,13 +181,31 @@ autosuggest-accept-full() {
 zle -N autosuggest-accept-full
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
 
-# Open yazi (cd to its last directory on quit).
+# Open yazi (cd to its last directory on quit); Ctrl+E, or Ctrl+Shift+E, which
+# kitty and herdr-app send as ESC[101;6u.
 yazi-widget() {
   zle -I
   yy </dev/tty
   zle reset-prompt
 }
 zle -N yazi-widget
+
+# Open clipse (clipboard history); Ctrl+Shift+C reaches zsh as ESC[99;6u,
+# which kitty and herdr-app send for it.
+clipse-widget() {
+  zle -I
+  clipse </dev/tty
+  zle reset-prompt
+}
+zle -N clipse-widget
+
+# Open wifitui (Wi-Fi manager); Ctrl+Shift+W reaches zsh as ESC[119;6u.
+wifitui-widget() {
+  zle -I
+  wifitui </dev/tty
+  zle reset-prompt
+}
+zle -N wifitui-widget
 
 bindkey -v
 bindkey -M viins 'jk' enter-vi-normal-mode
@@ -202,6 +220,9 @@ bindkey -M viins 'jk' enter-vi-normal-mode
     bindkey -M $keymap '^P' fzf_preview
     bindkey -M $keymap '^G' rg_fzf_preview
     bindkey -M $keymap '^E' yazi-widget
+    bindkey -M $keymap '^[[101;6u' yazi-widget
+    bindkey -M $keymap '^[[99;6u' clipse-widget
+    bindkey -M $keymap '^[[119;6u' wifitui-widget
     bindkey -M $keymap '^[[A' history-substring-search-up
     bindkey -M $keymap '^[[B' history-substring-search-down
     bindkey -M $keymap '^[OA' history-substring-search-up
