@@ -53,7 +53,7 @@
   "cpu": {
     "format": " {usage}%",
     "tooltip": true,
-    "interval": 1
+    "interval": 2
   },
   "memory": {
     "format": " {used:0.1f}Gi",
@@ -117,10 +117,10 @@
       "dnd-inhibited-none": ""
     },
     "return-type": "json",
-    "exec-if": "which dunstctl",
     "exec": "~/.local/bin/dunst-notification.sh",
-    "on-click": "dunstctl set-paused toggle",
-    "interval": 1
+    "on-click": "dunstctl set-paused toggle; pkill -RTMIN+8 waybar",
+    "signal": 8,
+    "interval": 3
   },
   "custom/power": {
     "tooltip": false,

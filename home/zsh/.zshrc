@@ -121,7 +121,8 @@ fzf-history-widget() {
 
 fzf-file-widget() {
   local selected
-  selected=$(find . \( -type d -o -type f \) -print 2>/dev/null \
+  # fd skips .git and .gitignored paths (node_modules, build output).
+  selected=$(fd --hidden --exclude .git --type f --type d 2>/dev/null \
     | fzf --height 60% --reverse --preview 'eza -l --color=always --icons {}')
   [[ -n "$selected" ]] && LBUFFER+="$selected"
   zle reset-prompt
@@ -129,7 +130,8 @@ fzf-file-widget() {
 
 fzf_preview() {
   local selected
-  selected=$(find . -type f \( ! -name "*.png" ! -name "*.webp" ! -name "*.svg" ! -name "*.jpg" ! -name "*.jpeg" ! -name "*.gif" ! -name "*.bmp" ! -name "*.mp3" ! -name "*.wav" ! -name "*.flac" ! -name "*.ogg" ! -name "*.m4a" ! -name "*.aac" ! -name "*.wma" \) -print 2>/dev/null \
+  selected=$(fd --hidden --exclude .git --type f \
+    -E '*.{png,webp,svg,jpg,jpeg,gif,bmp,mp3,wav,flac,ogg,m4a,aac,wma}' 2>/dev/null \
     | fzf --height 60% --reverse --preview 'bat --style=numbers --color=always --line-range=:500 {}' --preview-window=right:60%)
   [[ -n "$selected" ]] && LBUFFER+="$selected"
   zle reset-prompt
