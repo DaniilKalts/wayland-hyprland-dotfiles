@@ -109,7 +109,7 @@ header "Installing Pacman Packages"
 PACMAN_PACKAGES=(
     # Desktop: Hyprland & Wayland
     hyprland hyprlock hypridle hyprpicker
-    waybar dunst swaybg wofi wl-clipboard wl-clip-persist cliphist libnotify
+    waybar dunst swaybg wofi wl-clipboard wl-clip-persist libnotify
     polkit-gnome xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     xdg-user-dirs xdg-utils qt5-wayland qt6-wayland qt6ct
 
@@ -194,7 +194,7 @@ header "Installing AUR Packages"
 
 AUR_PACKAGES=(
     # Desktop: Hyprland & Wayland
-    espanso-wayland waypaper
+    espanso-wayland waypaper clipse
 
     # Editors
     cursor-bin visual-studio-code-bin antigravity
