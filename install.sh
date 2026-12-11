@@ -128,7 +128,7 @@ PACMAN_PACKAGES=(
     kitty zsh tmux stow
 
     # Editors
-    neovim vim nano
+    vim nano
 
     # CLI Tools
     ripgrep fd fzf bat eza zoxide jq trash-cli psmisc
@@ -349,12 +349,14 @@ success "Wallpapers copied to ~/pictures/wallpapers!"
 
 header "Setting Up Neovim"
 
-clone_if_missing "https://github.com/folke/lazy.nvim.git" \
-    "$HOME/.local/share/nvim/lazy/lazy.nvim" "lazy.nvim"
-
-step "Syncing Neovim plugins..."
-nvim --headless "+Lazy! sync" +qa || warn "Plugin sync failed. Open Neovim to finish installation."
-success "Neovim ready!"
+step "Installing the pinned Neovim release..."
+if bash "$SCRIPT_DIR/bin/install-neovim.sh"; then
+    step "Installing Neovim plugins..."
+    "$HOME/.local/bin/nvim" --headless "+Lazy! restore" +qa || warn "Plugin install failed. Open Neovim to finish installation."
+    success "Neovim ready!"
+else
+    warn "Neovim install failed. Run bin/install-neovim.sh again later."
+fi
 
 header "Installing AI Tools"
 
