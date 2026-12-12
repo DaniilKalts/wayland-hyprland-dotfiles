@@ -1,4 +1,3 @@
-# Must stay at the top: Powerlevel10k instant prompt.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
@@ -14,7 +13,6 @@ path=(~/.cargo/bin $PNPM_HOME ~/.npm-global/bin ~/.local/bin ~/go/bin /snap/bin 
 export FZF_DEFAULT_OPTS='--ansi --color=fg:#f8f8f2,bg:#282a36,hl:#bd93f9 --color=fg+:#f8f8f2,bg+:#44475a,hl+:#bd93f9 --color=info:#ffb86c,prompt:#50fa7b,pointer:#ff79c6 --color=marker:#ff79c6,spinner:#ffb86c,header:#6272a4'
 export EZA_COLORS="uu=36:gu=37:sn=32:sb=32:da=34:ur=34:uw=35:ux=36:ue=36:gr=34:gw=35:gx=36:tr=34:tw=35:tx=36:"
 
-# Dracula for zsh-syntax-highlighting; must be set before the plugin loads.
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
   local color tokens token
@@ -37,7 +35,6 @@ typeset -gA ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES[precommand]='fg=#50FA7B,italic'
 ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#FFB86C,italic'
 
-# Dracula for the Linux console.
 if [[ "$TERM" == linux ]]; then
   printf %b '\e[40m\e[8]\e[37m\e[8]' \
     '\e]P0282a36\e]P86272a4' '\e]P1ff5555\e]P9ff7777' '\e]P250fa7b\e]PA70fa9b' '\e]P3f1fa8c\e]PBffb86c' \
@@ -46,11 +43,8 @@ if [[ "$TERM" == linux ]]; then
 fi
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
-# zsh-completions is not a real plugin: its completions go on fpath before compinit.
 fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
-# Order matters: syntax-highlighting wraps the widgets defined before it,
-# and history-substring-search must load after syntax-highlighting.
 plugins=(
   git
   you-should-use
@@ -78,21 +72,27 @@ alias glg="g log --graph --decorate --all --abbrev-commit --date=relative --colo
 alias glom="g log --format=%s"
 
 alias bcat='bat'
-alias ls='eza --color=auto --group-directories-first'
-alias ll='eza -l --color=auto --group-directories-first'
-alias la='eza -a --color=auto --group-directories-first'
-alias lia='eza -la --icons --color=always'
-alias tree='eza --tree --group-directories-first --sort=name'
-alias treea='eza --tree -a --group-directories-first --sort=name'
-alias liatree='eza -la --icons --color=always --tree --group-directories-first --sort=name'
-() {
-  local name level
-  for name in tree treea liatree; do
-    for level in 1 2 3 4; do
-      alias "$name$level=${aliases[$name]} --level=$level"
-    done
-  done
+alias ls='eza --icons --color=auto --group-directories-first'
+alias ll='eza -l --icons --color=auto --group-directories-first'
+alias la='eza -a --icons --color=auto --group-directories-first'
+unalias -m 'tree*' 2>/dev/null
+_eza_tree() {
+  local flags=$1; shift
+  local -a level
+  if [[ $1 == -n ]]; then
+    if [[ $2 != <-> ]]; then
+      print -u2 "$funcstack[2]: -n needs a number, e.g. $funcstack[2] -n 2"
+      return 2
+    fi
+    level=(--level=$2)
+    shift 2
+  fi
+  eza --tree ${=flags} --icons --color=auto --group-directories-first --sort=name $level "$@"
 }
+tree()  { _eza_tree '' "$@"; }
+treea() { _eza_tree -a "$@"; }
+treel() { _eza_tree -l "$@"; }
+compdef _eza tree treea treel
 
 bless() { bat --paging=always "$@"; }
 bhead() { bat --paging=never --line-range ":${2:-10}" "$@"; }
@@ -103,7 +103,6 @@ jc() {
   javac "$base.java" && java "$base"
 }
 
-# cd into the directory yazi was in when it quit.
 yy() {
   local tmp cwd
   tmp="$(mktemp -t yazi-cwd.XXXXXX)"
@@ -121,7 +120,6 @@ fzf-history-widget() {
 
 fzf-file-widget() {
   local selected
-  # fd skips .git and .gitignored paths (node_modules, build output).
   selected=$(fd --hidden --exclude .git --type f --type d 2>/dev/null \
     | fzf --height 60% --reverse --preview 'eza -l --color=always --icons {}')
   [[ -n "$selected" ]] && LBUFFER+="$selected"
@@ -137,7 +135,6 @@ fzf_preview() {
   zle reset-prompt
 }
 
-# Search file contents for the text typed so far.
 rg_fzf_preview() {
   if [[ -z "$LBUFFER" ]]; then
     zle -M "Ripgrep search: Type a query before pressing Ctrl+G"
@@ -173,7 +170,6 @@ zle -N fzf-file-widget
 zle -N fzf_preview
 zle -N rg_fzf_preview
 
-# Accept the whole autosuggestion and put the cursor at the end of the line.
 autosuggest-accept-full() {
   zle autosuggest-accept
   CURSOR=${#BUFFER}
@@ -181,8 +177,6 @@ autosuggest-accept-full() {
 zle -N autosuggest-accept-full
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
 
-# Open yazi (cd to its last directory on quit); Ctrl+E, or Ctrl+Shift+E, which
-# kitty and herdr-app send as ESC[101;6u.
 yazi-widget() {
   zle -I
   yy </dev/tty
@@ -190,8 +184,6 @@ yazi-widget() {
 }
 zle -N yazi-widget
 
-# Open clipse (clipboard history); Ctrl+Shift+C reaches zsh as ESC[99;6u,
-# which kitty and herdr-app send for it.
 clipse-widget() {
   zle -I
   clipse </dev/tty
@@ -199,7 +191,6 @@ clipse-widget() {
 }
 zle -N clipse-widget
 
-# Open wifitui (Wi-Fi manager); Ctrl+Shift+W reaches zsh as ESC[119;6u.
 wifitui-widget() {
   zle -I
   wifitui </dev/tty
@@ -207,7 +198,6 @@ wifitui-widget() {
 }
 zle -N wifitui-widget
 
-# Open bluetui (Bluetooth manager); Ctrl+Shift+B reaches zsh as ESC[98;6u.
 bluetui-widget() {
   zle -I
   bluetui </dev/tty

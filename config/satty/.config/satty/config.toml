@@ -4,11 +4,10 @@ early-exit = false
 output-filename = "~/pictures/screenshots/screenshot-%Y%m%d-%H%M%S.png"
 copy-command = "wl-copy"
 initial-tool = "pointer"
-corner-roundness = 12
 annotation-size-factor = 1.0
 disable-notifications = true
 save-after-copy = false
-action-on-enter = "save-to-file"
+actions-on-enter = ["save-to-file"]
 
 [color-palette]
 palette = ["#BD93F9", "#FF79C6", "#50FA7B", "#FFB86C", "#8BE9FD"]
@@ -16,3 +15,6 @@ custom = ["#F8F8F2", "#282A36", "#44475A", "#6272A4"]
 
 [font]
 family = "JetBrainsMono Nerd Font"
+
+[style]
+corner-radius = 12
