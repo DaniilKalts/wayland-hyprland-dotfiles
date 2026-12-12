@@ -112,6 +112,11 @@ yy() {
   [[ -n "$cwd" && "$cwd" != "$PWD" ]] && cd -- "$cwd"
 }
 
+cdf() {
+  local dir
+  dir=$(fd --type d --hidden --exclude .git | fzf --height 40% --reverse) && cd -- "$dir"
+}
+
 fzf-history-widget() {
   local selected
   selected=$(fc -rl 1 | awk '{$1=""; print substr($0,2)}' | fzf +s --tac) && LBUFFER=$selected
