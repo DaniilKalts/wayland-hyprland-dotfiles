@@ -358,6 +358,12 @@ else
     warn "Neovim install failed. Run bin/install-neovim.sh again later."
 fi
 
+header "Setting Up Yazi"
+
+step "Installing the Yazi flavor pinned in package.toml..."
+ya pkg install && success "Yazi ready!" \
+    || warn "Yazi flavor install failed. Run ya pkg install again later."
+
 header "Installing AI Tools"
 
 # Global npm packages go to ~/.npm-global (already on PATH in .zshrc)

@@ -90,9 +90,14 @@
 - **Lock the screen** - `super + escape`
 - **Log out** - `super + alt + q`
 - **Pick a color to the clipboard** - `alt + p`
-- **Open Yazi in a new terminal tab** - `ctrl + y`
 
 All bindings live in `config/hypr/.config/hypr/modules/bindings.lua`.
+
+## 📁 Yazi
+
+`ctrl + e` (or `ctrl + shift + e` in Kitty) opens Yazi from the prompt. `l` enters a directory and `h` goes back. `enter` on a directory quits Yazi and cds the shell into it; `enter` on a file opens it in Neovim. `q` quits and leaves the shell where it was.
+
+Yazi has no built-in key that acts differently on directories and files, so `enter` runs a small local plugin, `plugins/enter-cd.yazi`, which checks the hovered item and either enters and quits (Yazi then writes that directory to the cwd file the `ctrl + e` widget reads) or opens the file. The theme is the [Dracula flavor](https://github.com/yazi-rs/flavors), pinned in `package.toml`; `install.sh` fetches it with `ya pkg install`.
 
 ## 🛠️ Installation
 

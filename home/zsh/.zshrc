@@ -183,8 +183,14 @@ zle -N autosuggest-accept-full
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
 
 yazi-widget() {
+  local old="$PWD" hook
   zle -I
   yy </dev/tty
+  if [[ "$PWD" != "$old" ]]; then
+    for hook in $precmd_functions; do
+      $hook
+    done
+  fi
   zle reset-prompt
 }
 zle -N yazi-widget
