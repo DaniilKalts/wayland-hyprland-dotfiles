@@ -1,7 +1,7 @@
 // Herdr rejects imports that resolve outside the mod directory.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { props, closeOverlay, run, theme, exec, window } from "herdr";
+import { props, closeOverlay, run, theme, checking, exec, window } from "herdr";
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
@@ -53,6 +53,13 @@ function iconFor(n) {
 
 const URGENCY = { error: "critical", warning: "normal", success: "normal", info: "low" };
 
+const NOTIFY_THEN_FOCUS = `
+action=$(notify-send --action=default="Open Herdr" "$@") || exit
+[ "$action" = default ] || exit
+address=$(hyprctl -j clients | jq -r 'first(.[] | select(.mapped and .initialClass == "herdr-app") | .address) // empty')
+[ -n "$address" ] && hyprctl dispatch "hl.dsp.focus({ window = \\"address:$address\\" })"
+`;
+
 export default class ToastDesktop extends Toast {
   init(p, cx) {
     super.init?.(p, cx);
@@ -65,7 +72,7 @@ export default class ToastDesktop extends Toast {
       if (n.timeout) args.push("-t", String(n.timeout));
       args.push(n.title ?? "Herdr");
       if (n.body) args.push(n.body);
-      exec("notify-send", args).catch(() => {});
+      if (!checking()) exec("setsid", ["-f", "sh", "-c", NOTIFY_THEN_FOCUS, "sh", ...args]).catch(() => {});
       if (n.overlay) closeOverlay(n.overlay);
     }
   }
