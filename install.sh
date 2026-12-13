@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Set up this Hyprland desktop on a fresh Arch Linux, or bring an existing
 # install back in line with the repository. Every step checks before it changes
-# anything, so it is safe to run again at any time. See ./install.sh --help.
+# anything, so it is safe to run again at any time.
+#
+#   ./install.sh           install, or sync with the repository (with upgrades)
+#   ./install.sh doctor    show where the system differs (changes nothing)
 set -Eeuo pipefail
 
 DOTFILES="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)"
@@ -25,49 +28,14 @@ STEPS=(
     "tools:Yazi, Tmux and Espanso"
     "theme:Dracula for GTK, icons and apps"
 )
-# Run only when asked for by name.
-EXTRA_STEPS=(
-    "doctor:Report where the system differs from the repository (changes nothing)"
-)
-
 usage() {
     cat << EOF
-Usage: ./install.sh [options] [step...]
+Usage: ./install.sh           install this desktop, or sync it with the repository
+       ./install.sh doctor    show where the system differs from the repository
 
-Installs and configures this Hyprland desktop on Arch Linux, or syncs an
-existing install with the repository. Safe to run any number of times.
-With no steps given, runs them all, in this order:
-
-$(list_steps)
-
-Options:
-  -y, --yes          Don't ask before starting
-  -n, --no-upgrade   Skip upgrading the system, AUR, Flatpak, npm and plugins;
-                     only install what is missing and relink configs
-  -l, --list         List the steps
-  -h, --help         Show this help
-
-Examples:
-  ./install.sh                  Full install, or a full sync with upgrades
-  ./install.sh -n dotfiles      Relink configs after editing the repository
-  ./install.sh packages aur     Install what was added to packages/*.txt
-  ./install.sh doctor           See what differs from the repository
+Safe to run any number of times. Each run is saved to
+~/.local/state/dotfiles/logs/latest.log (read it with less -R).
 EOF
-}
-
-list_steps() {
-    local entry
-    for entry in "${STEPS[@]}" "${EXTRA_STEPS[@]}"; do
-        printf '  %-10s %s\n' "${entry%%:*}" "${entry#*:}"
-    done
-}
-
-step_description() {
-    local entry
-    for entry in "${STEPS[@]}" "${EXTRA_STEPS[@]}"; do
-        [[ "${entry%%:*}" == "$1" ]] && { printf '%s' "${entry#*:}"; return 0; }
-    done
-    return 1
 }
 
 banner() {
@@ -110,48 +78,51 @@ summary() {
     fi
     if [[ -s "$RUN_DIR/failures" ]]; then
         warn "Fix these, then run ./install.sh again: steps that are done go by quickly."
-    elif (( ${#selected[@]} == ${#STEPS[@]} )); then
-        ok "${C_GREEN}${C_BOLD}All done!${C_RESET} The system matches the repository."
     else
-        ok "${C_GREEN}${C_BOLD}Done:${C_RESET} ${selected[*]}."
+        ok "${C_GREEN}${C_BOLD}All done!${C_RESET} The system matches the repository."
     fi
     printf '%sFinished in %dm %02ds.%s\n' "$C_DIM" $((elapsed / 60)) $((elapsed % 60)) "$C_RESET"
+    if [[ -n "${DOTFILES_LOG:-}" ]]; then
+        printf '%sLog: %s (less -R %s)%s\n' "$C_DIM" "$(tilde "$DOTFILES_LOG")" \
+            "$(tilde "$LOG_DIR/latest.log")" "$C_RESET"
+    fi
 }
 
 # ── Arguments ─────────────────────────────────────────────────────────────────
-ASSUME_YES=0
-requested=()
-while (( $# )); do
-    case "$1" in
-        -y | --yes) ASSUME_YES=1 ;;
-        -n | --no-upgrade) UPGRADE=0 ;;
-        -l | --list) list_steps; exit 0 ;;
-        -h | --help) usage; exit 0 ;;
-        -*) die "Unknown option: $1 (see ./install.sh --help)" ;;
-        *) step_description "$1" > /dev/null || die "Unknown step: $1 (see ./install.sh --list)"
-           requested+=("$1") ;;
-    esac
-    shift
-done
-export UPGRADE
-
-# The steps to run, always in the order of STEPS.
-selected=()
-if (( ${#requested[@]} == 0 )); then
-    for entry in "${STEPS[@]}"; do selected+=("${entry%%:*}"); done
-else
-    for entry in "${STEPS[@]}" "${EXTRA_STEPS[@]}"; do
-        if [[ " ${requested[*]} " == *" ${entry%%:*} "* ]]; then selected+=("${entry%%:*}"); fi
-    done
-fi
+doctor=0
+case "$*" in
+    "") ;;
+    doctor) doctor=1 ;;
+    -h | --help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
 
 # ── Checks ────────────────────────────────────────────────────────────────────
 (( EUID != 0 )) || die "Run this as your own user, not root: it uses sudo where needed."
 [[ -f /etc/arch-release ]] || die "This installer is for Arch Linux."
 
-# The report alone needs no sudo, network or confirmation.
-if [[ "${selected[*]}" == doctor ]]; then
+# The report needs no sudo or network, and changes nothing.
+if (( doctor )); then
     bash "$DOTFILES/install/steps/doctor.sh" && exit 0 || exit 1
+fi
+
+# ── Log ───────────────────────────────────────────────────────────────────────
+# Run again inside script(1), which saves everything shown to a log and still
+# gives the run a real terminal: colors, progress bars and the password prompt
+# work as usual (typed input, the password included, is not saved).
+LOG_DIR="$STATE_DIR/logs"
+KEEP_LOGS=10
+if [[ -z "${DOTFILES_LOG:-}" && -t 0 && -t 1 ]] && has script; then
+    mkdir -p "$LOG_DIR"
+    logs=("$LOG_DIR"/install-*.log) # oldest first: the names are dates
+    if (( ${#logs[@]} >= KEEP_LOGS )); then
+        rm -f -- "${logs[@]:0:${#logs[@]}-KEEP_LOGS+1}"
+    fi
+    DOTFILES_LOG="$LOG_DIR/install-$(date +%Y-%m-%d_%H-%M-%S).log"
+    export DOTFILES_LOG
+    ln -sfn "${DOTFILES_LOG##*/}" "$LOG_DIR/latest.log"
+    rm -rf "$RUN_DIR" # exec skips the EXIT trap; the run inside makes its own
+    exec script --quiet --return --flush --command "$(printf '%q' "$DOTFILES/install.sh")" "$DOTFILES_LOG"
 fi
 
 has sudo || die "sudo is required: install it and add your user to the wheel group."
@@ -167,19 +138,10 @@ esac
 # ── Start ─────────────────────────────────────────────────────────────────────
 banner
 printf '%sThis Hyprland desktop, installed or brought in sync with the repository.%s\n' "$C_CYAN" "$C_RESET"
-printf '  Repository: %s\n' "$(tilde "$DOTFILES")"
-printf '  Steps:      %s\n' "${selected[*]}"
-if (( UPGRADE )); then
-    printf '  Upgrades:   yes: system, AUR, Flatpak, npm and plugins (-n to skip)\n\n'
-else
-    printf '  Upgrades:   no (--no-upgrade)\n\n'
-fi
+printf '  Repository: %s\n\n' "$(tilde "$DOTFILES")"
 
-if (( ! ASSUME_YES )) && [[ -t 0 ]]; then
-    read -rp "Press Enter to start, or Ctrl+C to cancel... " || exit 1
-fi
-
-# Ask for the password once and keep sudo's ticket fresh until the run ends.
+# Ask for the password once (Ctrl+C there cancels the run) and keep sudo's
+# ticket fresh until the run ends.
 sudo -v || die "sudo did not accept the password."
 keep_sudo_alive() {
     trap - ERR
@@ -188,7 +150,8 @@ keep_sudo_alive() {
         sleep 50 || break
     done
 }
-keep_sudo_alive "$$" &
+# Quiet: bash would report the sleep it is killed in as "Terminated".
+keep_sudo_alive "$$" 2> /dev/null &
 keepalive=$!
 trap 'pkill -P "$keepalive" 2> /dev/null; kill "$keepalive" 2> /dev/null; rm -rf "$RUN_DIR"' EXIT
 
@@ -202,9 +165,10 @@ trap 'echo; err "Interrupted. Run ./install.sh again to finish: steps that are d
 
 START=$SECONDS
 index=0
-for name in "${selected[@]}"; do
+for entry in "${STEPS[@]}"; do
+    name="${entry%%:*}"
     index=$((index + 1))
-    header "${index}/${#selected[@]}  $(step_description "$name")"
+    header "${index}/${#STEPS[@]}  ${entry#*:}"
     # Its own process, so errexit stops just this step, whatever happens.
     if ! bash "$DOTFILES/install/steps/$name.sh" {lock}>&-; then
         if [[ "$name" == system ]]; then

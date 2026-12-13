@@ -108,7 +108,6 @@ hl.bind(mod .. " + V", visibility.toggle)
 exec(mod .. " + SHIFT + S", "waypaper")
 exec(mod .. " + B", "killall -SIGUSR1 waybar")
 exec(mod .. " + SHIFT + B", "killall -SIGUSR2 waybar")
-exec(mod .. " + ALT + T", "teams")
 
 exec("ALT + F", "firefox-developer-edition")
 exec("ALT + T", "Telegram")

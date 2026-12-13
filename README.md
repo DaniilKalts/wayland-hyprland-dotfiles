@@ -116,18 +116,14 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 
 ### Keeping the system in sync
 
-`install.sh` is also the sync command. Every step checks before it changes anything, so running it again is always safe, and steps that are already done go by quickly. A problem in one step is recorded and the other steps still run; the summary at the end lists what failed, with the command to fix it, and what to do next (log out, reboot).
+`install.sh` is also the sync command: run it after pulling or editing the repository. It always runs every step, upgrades included (system, AUR, Flatpak, npm, plugins). Every step checks before it changes anything, so running it again is always safe, and steps that are already done go by quickly. A problem in one step is recorded and the other steps still run; the summary at the end lists what failed, with the command to fix it, and what to do next (log out, reboot). Everything a run shows is also saved to `~/.local/state/dotfiles/logs/` (the last 10 runs); read the newest with `less -R ~/.local/state/dotfiles/logs/latest.log`.
 
 ```
-./install.sh                  everything, with upgrades (system, AUR, Flatpak, npm, plugins)
-./install.sh -n               everything, but install only what is missing: no upgrades
-./install.sh -n dotfiles      relink configs after adding or removing files in the repository
-./install.sh packages aur     install what was added to packages/*.txt
-./install.sh doctor           report where the system differs from the repository (changes nothing)
-./install.sh --help           all steps and options
+./install.sh           install, or sync with the repository
+./install.sh doctor    show where the system differs from the repository (changes nothing)
 ```
 
-`doctor` lists packages that are in the lists but not installed, packages installed but in no list (add them, or they won't come back on a reinstall), config files that are not linked, and uncommitted changes in the repository.
+`doctor` lists packages that are in the lists but not installed, packages installed but in no list (add them, or they won't come back on a reinstall), config files that are not linked, errors Herdr reports for its mods, and uncommitted changes in the repository.
 
 ### Steps
 
@@ -142,7 +138,7 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 | `services` | NetworkManager, Bluetooth, Docker, libvirt, PostgreSQL (its database cluster is created once), weekly mirror, package-cache and SSD-trim timers; the `docker` and `libvirt` groups. |
 | `neovim` | The pinned Neovim release and its plugins at the commits in `lazy-lock.json`. |
 | `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service). |
-| `theme` | Dracula GTK theme, icons and cursor, and Dracula for VS Code, Telegram and LibreOffice. |
+| `theme` | Dracula GTK theme, icons and cursor, JetBrains Mono as the GTK font, and Dracula for VS Code, Telegram and LibreOffice (see Notes). |
 
 ### Layout
 
@@ -150,6 +146,7 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 install.sh            the entry point: options, step order, summary
 install/lib.sh        helpers shared by the steps
 install/steps/        one file per step, each safe to run again
+install/libreoffice-settings.py   LibreOffice options the theme step sets
 packages/             what gets installed: pacman.txt, aur.txt, flatpak.txt, snap.txt, npm.txt
 config/<app>/         configs, linked into ~ (they live under .config/)
 home/<app>/           dotfiles that live directly in ~ (.zshrc, .tmux.conf, .gitconfig)
@@ -157,11 +154,16 @@ bin/                  scripts, linked into ~/.local/bin
 wallpapers/           copied to ~/pictures/wallpapers
 ```
 
-To add a package, put its name in the matching `packages/*.txt` and run `./install.sh -n packages aur`. To add a config, create `config/<app>/.config/<app>/...` and run `./install.sh -n dotfiles`.
+To add a package, put its name in the matching `packages/*.txt`; to add a config, create `config/<app>/.config/<app>/...`. Then run `./install.sh`.
 
 ### How configs are linked
 
 [Stow](https://www.gnu.org/software/stow/manual/stow.html) links every file on its own (`--no-folding`): directories under `~` stay real, so files that apps write next to their config (clipboard history, logs, caches) never end up in the repository. Anything already in the way of a link is moved to `~/.local/state/dotfiles/backups/<date>/`, never deleted; an identical copy is just replaced. Links to files that were removed from the repository are cleaned up on the next run.
+
+Two exceptions:
+
+- **Herdr mods are linked as whole folders** (`~/.config/herdr-app/mods/<mod>` → the mod's folder here). Herdr runs a mod only from inside its own folder: through per-file links, `import "./x.js"` resolves into the repository and is refused, and Herdr watches the folder in `~` for changes, so edits made here would go unnoticed. Linked whole, a mod can have as many files as it needs; imports from another mod's folder are still refused. Herdr writes its type stubs (`gpui-kit.d.ts`, `jsconfig.json`) into the folder; git ignores them. To list more such folders, add them to `WHOLE_FOLDERS` in `install/lib.sh`.
+- **Files git ignores are not linked.** Apps generated them in the repository (for example a Yazi flavor downloaded by `ya pkg`); the app keeps its own copy in `~`.
 
 ### Notes
 
@@ -169,6 +171,7 @@ To add a package, put its name in the matching `packages/*.txt` and run `./insta
 - **Docker and libvirt** start on first use, through their sockets, rather than at boot: `docker.service` waits for the network to come online, which held up boot by about 6 seconds. Containers with a restart policy start when Docker does.
 - **Git identity** goes in `~/.gitconfig.local`, which `.gitconfig` includes and the repository doesn't hold:
   `git config --file ~/.gitconfig.local user.name "Your Name"` and the same for `user.email`.
+- **LibreOffice** (Writer for `.docx`, Calc for `.xlsx`) runs on its GTK 3 backend, so menus and dialogs use the Dracula GTK theme and JetBrains Mono. `install.sh` creates its profile if it has none and sets: dark icons (Colibre Dark), a dark UI, JetBrains Mono for new documents (Writer's basic fonts, and a default template for Calc, which has no font option), Dracula's color palette, saving `.docx`/`.xlsx` in their own format without asking, and no tip dialog at start. Pages stay white: Word and Excel files store black text and white fills, which are unreadable on a dark page. Dracula's dark pages are one click away in *Tools > Options > LibreOffice > Application Colors > Dracula*. Spelling works in English and Russian, and Carlito, Caladea and Liberation stand in for Calibri, Cambria, Arial and Times New Roman with the same metrics, so documents keep their layout. These options are set back on every run (the old file goes to the backup folder); close LibreOffice before running `./install.sh`, since it rewrites them when it quits.
 - **Dracula for the browser and a few apps** has to be installed by hand:
 
   | Where | Link |

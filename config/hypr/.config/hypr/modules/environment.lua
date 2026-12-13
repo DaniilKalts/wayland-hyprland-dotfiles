@@ -11,6 +11,9 @@ local variables = {
     XDG_SESSION_TYPE = "wayland",
     XDG_SESSION_DESKTOP = "Hyprland",
     ELECTRON_OZONE_PLATFORM_HINT = "auto",
+    -- LibreOffice ships Qt and GTK 4 backends too: GTK 3 is the one that runs
+    -- natively on Wayland and follows the Dracula GTK theme.
+    SAL_USE_VCLPLUGIN = "gtk3",
     -- No screen reader here: GTK 3 and 4 apps skip connecting to the accessibility bus,
     -- so they start faster (wofi menus included).
     NO_AT_BRIDGE = "1",

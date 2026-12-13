@@ -12,7 +12,7 @@ if has flatpak; then
         info "Installing $app (Flatpak)"
         sudo flatpak install --noninteractive flathub "$app" || fail "Could not install the Flatpak $app"
     done
-    if (( UPGRADE )) && [[ -n "$(flatpak list --app --columns=application)" ]]; then
+    if [[ -n "$(flatpak list --app --columns=application)" ]]; then
         sudo flatpak update --noninteractive > /dev/null || fail "Flatpak update failed. Run 'flatpak update' to see why"
     fi
     ok "Flatpak is ready (${#wanted[@]} apps listed)"
@@ -61,9 +61,7 @@ if has npm; then
         info "Installing ${missing[*]} (npm)"
         npm install --global --no-fund --no-audit "${missing[@]}" || fail "npm could not install ${missing[*]}"
     fi
-    if (( UPGRADE )); then
-        npm update --global --no-fund --no-audit > /dev/null || fail "npm update failed. Run 'npm update -g' to see why"
-    fi
+    npm update --global --no-fund --no-audit > /dev/null || fail "npm update failed. Run 'npm update -g' to see why"
     ok "All ${#wanted[@]} npm packages are installed"
 else
     fail "npm is missing (it comes from packages/pacman.txt)"
@@ -84,10 +82,8 @@ if has uv; then
 
     # Installed, and with the CUDA libraries if there is a GPU to use them.
     if [[ -f "$receipt" ]] && { (( ! gpu )) || grep -q nvidia-cublas "$receipt"; }; then
-        if (( UPGRADE )); then
-            uv tool upgrade whisper-ctranslate2 > /dev/null 2>&1 \
-                || fail "Could not upgrade whisper-ctranslate2. Run 'uv tool upgrade whisper-ctranslate2' to see why"
-        fi
+        uv tool upgrade whisper-ctranslate2 > /dev/null 2>&1 \
+            || fail "Could not upgrade whisper-ctranslate2. Run 'uv tool upgrade whisper-ctranslate2' to see why"
         ok "whisper-ctranslate2 is installed"
     else
         info "Installing whisper-ctranslate2 for yt-transcript.sh (uv)"

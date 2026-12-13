@@ -4,8 +4,13 @@
 # Every file of config/<app>/ and home/<app>/ is linked into ~, and bin/ into
 # ~/.local/bin, one link per file (--no-folding). Directories stay real, so
 # whatever apps write next to their config (clipboard history, caches, logs)
-# never lands in the repository. Whatever is in the way of a link is moved to
-# ~/.local/state/dotfiles/backups/ first, so stow never stops on a conflict.
+# never lands in the repository. Two exceptions, both set in lib.sh (link_plan):
+#   - Folders in WHOLE_FOLDERS (Herdr mods) are linked whole: Herdr refuses a
+#     mod whose files resolve outside its folder, and watches the folder.
+#   - Files git ignores are left out: apps generated them in the repository,
+#     and the app that made them would replace the link again on every run.
+# Whatever is in the way of a link is moved to ~/.local/state/dotfiles/backups/
+# first, so stow never stops on a conflict.
 # shellcheck source=../lib.sh
 source "${BASH_SOURCE[0]%/*}/../lib.sh"
 
@@ -18,17 +23,13 @@ mkdir -p "$HOME"/{.config,.local/bin,.local/share,.local/state}
 # Folders named in user-dirs.dirs, and the ones scripts save into.
 mkdir -p "$HOME"/{documents,downloads,programs,projects,recordings} "$HOME"/pictures/{screenshots,wallpapers}
 
-# clear_way TARGET REL SRC: make room for the link TARGET/REL -> SRC.
-clear_way() {
-    local target="$1" rel="$2" src="$3" path="$1" part
-    local dst="$target/$rel"
+# clear_parents TARGET REL: the folders above TARGET/REL have to be real ones.
+# A symlink or a file where one of them belongs is removed (a link of ours,
+# from older installs) or moved to the backup; everything below it goes too.
+clear_parents() {
+    local path="$1" part
     local -a parts=()
-
-    # Already ours, as a file link or (from older installs) a folded directory link.
-    [[ "$(realpath -m -- "$dst")" == "$(realpath -- "$src")" ]] && return 0
-
-    # A symlink or a file where one of the parent directories belongs.
-    if [[ "$rel" == */* ]]; then IFS=/ read -ra parts <<< "${rel%/*}"; fi
+    if [[ "$2" == */* ]]; then IFS=/ read -ra parts <<< "${2%/*}"; fi
     for part in "${parts[@]}"; do
         path+="/$part"
         if links_into_repo "$path"; then
@@ -39,7 +40,17 @@ clear_way() {
             return 0
         fi
     done
+}
 
+# clear_way TARGET REL SRC: make room for the link TARGET/REL -> SRC.
+clear_way() {
+    local target="$1" rel="$2" src="$3"
+    local dst="$target/$rel"
+
+    # Already ours, as a file link or (from older installs) a folded directory link.
+    [[ "$(realpath -m -- "$dst")" == "$(realpath -- "$src")" ]] && return 0
+
+    clear_parents "$target" "$rel"
     if links_into_repo "$dst"; then
         rm -f -- "$dst"                     # a stale link of ours
     elif [[ -f "$dst" && ! -L "$dst" ]] && cmp -s -- "$dst" "$src"; then
@@ -49,19 +60,58 @@ clear_way() {
     fi
 }
 
+# link_folder TARGET REL SRC: link the folder TARGET/REL to SRC as a whole.
+link_folder() {
+    local target="$1" rel="$2" src="$3" path
+    local dst="$target/$rel"
+
+    clear_parents "$target" "$rel"
+    if [[ -d "$dst" && ! -L "$dst" ]]; then
+        # A real folder, as per-file linking leaves it: our links and identical
+        # copies go, and if anything else is left the folder goes to the backup.
+        while IFS= read -r -d '' path; do
+            if links_into_repo "$path" || cmp -s -- "$path" "$src/${path#"$dst"/}"; then
+                rm -f -- "$path"
+            fi
+        done < <(find "$dst" ! -type d -print0)
+        find "$dst" -mindepth 1 -depth -type d -empty -delete
+        rmdir -- "$dst" 2> /dev/null || backup "$dst"
+    elif links_into_repo "$dst"; then
+        rm -f -- "$dst"
+    elif [[ -e "$dst" || -L "$dst" ]]; then
+        backup "$dst"
+    fi
+    mkdir -p -- "${dst%/*}"
+    ln -sr -- "$src" "$dst"
+}
+
+# A stow --ignore pattern for exactly PATH: stow matches the Perl regex
+# against paths relative to the target and appends \z itself.
+ignore_pattern() { perl -e 'print "^", quotemeta $ARGV[0]' -- "$1"; }
+
 # link_package DIR TARGET
 link_package() {
-    local pkg="${1%/}" target="$2" name rel output count
+    local pkg="${1%/}" target="$2" name record rel output count relinked=0
+    local -a ignore=()
     name="${pkg##*/}"
 
-    while IFS= read -r -d '' rel; do
-        # Files stow itself never links.
-        case "/$rel" in */.git/* | */.gitignore | */.gitmodules | */.stow-local-ignore) continue ;; esac
-        clear_way "$target" "$rel" "$pkg/$rel"
-        linked+=("$target/$rel")
-    done < <(cd "$pkg" && find . -mindepth 1 ! -type d -printf '%P\0')
+    while IFS= read -r -d '' record; do
+        rel="${record:1}"
+        case "${record:0:1}" in
+            F)  clear_way "$target" "$rel" "$pkg/$rel"
+                linked+=("$target/$rel") ;;
+            D)  if ! folder_linked "$target/$rel" "$pkg/$rel"; then
+                    link_folder "$target" "$rel" "$pkg/$rel"
+                    relinked=1
+                fi
+                linked+=("$target/$rel")
+                ignore+=("--ignore=$(ignore_pattern "$rel")") ;;
+            S)  ignore+=("--ignore=$(ignore_pattern "$rel")") ;;
+        esac
+    done < <(link_plan "$pkg")
 
-    if ! output="$(stow --verbose=1 --restow --no-folding --dir "${pkg%/*}" --target "$target" "$name" 2>&1)"; then
+    if ! output="$(stow --verbose=1 --restow --no-folding "${ignore[@]}" \
+        --dir "${pkg%/*}" --target "$target" "$name" 2>&1)"; then
         fail "Could not link $name:"$'\n'"$output"
         return 0
     fi
@@ -70,7 +120,10 @@ link_package() {
     count="$(awk '/^UNLINK: / { gone[$2] = 1 }
                   /^LINK: / { if (/\(reverts previous action\)$/) delete gone[$2]; else n++ }
                   END { for (path in gone) n++; print n + 0 }' <<< "$output")"
-    if (( count > 0 )); then changed+=("$name"); fi
+    if (( count > 0 || relinked )); then changed+=("$name"); fi
+    if (( relinked )) && [[ "$name" == herdr-app ]]; then
+        note "Restart Herdr so it loads the mods from their linked folders"
+    fi
 }
 
 # Hyprland writes a default hyprland.conf when it starts without a config;

@@ -20,9 +20,7 @@ TPM="$HOME/.tmux/plugins/tpm"
 git_sync https://github.com/tmux-plugins/tpm.git "$TPM" "Tmux Plugin Manager"
 if [[ -x "$TPM/bin/install_plugins" ]]; then
     "$TPM/bin/install_plugins" > /dev/null 2>&1 || fail "Tmux plugin install failed: press Ctrl+a then I in tmux"
-    if (( UPGRADE )); then
-        "$TPM/bin/update_plugins" all > /dev/null 2>&1 || fail "Tmux plugin update failed: press Ctrl+a then U in tmux"
-    fi
+    "$TPM/bin/update_plugins" all > /dev/null 2>&1 || fail "Tmux plugin update failed: press Ctrl+a then U in tmux"
     ok "Tmux plugins are installed"
 fi
 

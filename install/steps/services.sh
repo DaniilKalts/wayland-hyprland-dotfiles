@@ -33,12 +33,14 @@ enable_unit bluetooth.service
 # Docker and libvirt start on first use, through their sockets, not at boot:
 # docker.service waits for the network to come online, which held up boot by
 # about 6 seconds. Containers with a restart policy start with the daemon.
+# The service goes first: disabling libvirtd.service also disables the sockets
+# it names under Also=, so the other order would leave libvirt off entirely.
 for daemon in docker libvirtd; do
-    enable_unit "$daemon.socket"
     if systemctl is-enabled -q "$daemon.service" 2> /dev/null; then
         disable_unit "$daemon.service"
         note "$daemon now starts on first use instead of at boot ($daemon.socket)"
     fi
+    enable_unit "$daemon.socket"
 done
 
 # PostgreSQL needs its database cluster created once.

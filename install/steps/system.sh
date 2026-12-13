@@ -7,7 +7,6 @@ PACMAN_CONF=/etc/pacman.conf
 # Needed before anything else: building AUR packages, cloning, linking, detecting hardware.
 BOOTSTRAP=(base-devel git stow pciutils)
 
-refresh=0
 
 # multilib holds the 32-bit libraries for Wine and the GPU drivers.
 if grep -q '^\[multilib\]' "$PACMAN_CONF"; then
@@ -20,7 +19,6 @@ else
         printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' | sudo tee -a "$PACMAN_CONF" > /dev/null
     fi
     grep -q '^\[multilib\]' "$PACMAN_CONF" || die "Could not enable [multilib] in $PACMAN_CONF; enable it by hand"
-    refresh=1
 fi
 
 # Colored output, and several downloads at once.
@@ -31,18 +29,13 @@ for option in Color ParallelDownloads; do
     fi
 done
 
-# Arch only supports full upgrades: databases are never refreshed without one.
-if (( UPGRADE || refresh )); then
-    # A new keyring first, so packages signed by new keys verify on an old install.
-    info "Refreshing the package databases and keyring"
-    sudo pacman -Sy --needed --noconfirm archlinux-keyring
-    info "Upgrading the system"
-    sudo pacman -Su --needed --noconfirm "${BOOTSTRAP[@]}"
-    ok "System is up to date"
-else
-    warn "Skipping the system upgrade (--no-upgrade)"
-    install_missing pacman "${BOOTSTRAP[@]}"
-fi
+# Arch only supports full upgrades: the databases are never refreshed without one.
+# A new keyring first, so packages signed by new keys verify on an old install.
+info "Refreshing the package databases and keyring"
+sudo pacman -Sy --needed --noconfirm archlinux-keyring
+info "Upgrading the system"
+sudo pacman -Su --needed --noconfirm "${BOOTSTRAP[@]}"
+ok "System is up to date"
 
 # The running kernel's modules disappear when the kernel is upgraded.
 if compgen -G '/usr/lib/modules/*/vmlinuz' > /dev/null && [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then

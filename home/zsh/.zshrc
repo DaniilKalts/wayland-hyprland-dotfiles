@@ -67,6 +67,8 @@ alias paste='wl-paste'
 alias shutdown='~/.local/bin/update-then.sh poweroff'
 alias restart='~/.local/bin/update-then.sh reboot'
 alias neofetch='fastfetch'
+# Taskfile runner: Arch packages Go Task as go-task, since Taskwarrior owns the name task.
+alias task='go-task'
 alias tools='~/.local/bin/tools.sh'
 alias learn-tools='~/.local/bin/tools.sh --learn'
 

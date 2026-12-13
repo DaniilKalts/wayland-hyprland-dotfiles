@@ -10,9 +10,8 @@ shopt -s nullglob
 
 DOTFILES="${DOTFILES:-$(cd "${BASH_SOURCE[0]%/*}/.." && pwd -P)}"
 STATE_DIR="${STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles}"
-UPGRADE="${UPGRADE:-1}"
 USER="${USER:-$(id -un)}"
-export DOTFILES STATE_DIR UPGRADE USER
+export DOTFILES STATE_DIR USER
 
 # ── Output ────────────────────────────────────────────────────────────────────
 # Plain ASCII markers, so they also read on the Linux console of a fresh install.
@@ -112,6 +111,10 @@ not_installed() { comm -23 <(sort -u) <(pacman -Qq | sort -u); }
 # Installs the missing packages in one transaction. If that fails, it installs
 # them one at a time, so one bad package (renamed, conflicting, failing to
 # build) can't hold back the rest; each failure is recorded with its fix.
+# Unattended yay: no review prompts, and build-only dependencies (nvm, yarn,
+# go-tools...) are removed after the build instead of being left as orphans.
+YAY_FLAGS=(--noconfirm --answerclean None --answerdiff None --removemake)
+
 install_missing() {
     local manager="$1" pkg
     shift
@@ -126,7 +129,7 @@ install_missing() {
 
     case "$manager" in
         pacman) cmd=(sudo pacman -S --needed --noconfirm) ;;
-        yay) cmd=(yay -S --needed --noconfirm --answerclean None --answerdiff None) ;;
+        yay) cmd=(yay -S --needed "${YAY_FLAGS[@]}") ;;
         *) die "install_missing: unknown manager $manager" ;;
     esac
 
@@ -151,18 +154,14 @@ install_missing() {
 
 # ── Git checkouts ─────────────────────────────────────────────────────────────
 
-# git_sync URL DIR [NAME]: clone a repository, or fast-forward it when upgrading.
+# git_sync URL DIR [NAME]: clone a repository, or fast-forward it.
 git_sync() {
     local url="$1" dir="$2" name="${3:-${2##*/}}"
     if [[ -d "$dir/.git" ]]; then
-        if (( UPGRADE )); then
-            if git -C "$dir" pull --ff-only --quiet 2> /dev/null; then
-                ok "$name is up to date"
-            else
-                fail "Could not update $name in $(tilde "$dir") (local changes?). Try: git -C $(tilde "$dir") pull"
-            fi
+        if git -C "$dir" pull --ff-only --quiet 2> /dev/null; then
+            ok "$name is up to date"
         else
-            ok "$name is installed"
+            fail "Could not update $name in $(tilde "$dir") (local changes?). Try: git -C $(tilde "$dir") pull"
         fi
     elif [[ -e "$dir" ]]; then
         fail "$(tilde "$dir") exists but is not a git checkout, so $name was left alone"
@@ -217,6 +216,56 @@ disable_unit() {
 
 # True when PATH is a symlink that resolves into this repository.
 links_into_repo() { [[ -L "$1" && "$(realpath -m -- "$1")" == "$DOTFILES"/* ]]; }
+
+# True when DST is a link to the folder SRC.
+folder_linked() { [[ -L "$1" && "$(realpath -m -- "$1")" == "$(realpath -- "$2")" ]]; }
+
+# Folders linked whole instead of file by file, as globs inside a package.
+# A Herdr mod has to be one: Herdr runs a mod only from inside its own folder,
+# so a per-file link, which resolves into the repository, makes it refuse
+# `import "./x.js"`; and it watches the folder, so edits made in the repository
+# would never reload. Herdr writes its type stubs into the folder (gitignored).
+WHOLE_FOLDERS=(".config/herdr-app/mods/*/")
+
+# link_plan PKG: how to link package PKG, one NUL-terminated record per path
+# (relative to PKG), led by its kind:
+#   F  a file, linked on its own
+#   D  a folder, linked whole (WHOLE_FOLDERS)
+#   S  a file to leave out: git ignores it, so an app made it in the repository
+#      (a theme yazi downloaded there when ~/.config/yazi was one link)
+link_plan() {
+    local pkg="${1%/}" glob dir rel folder
+    local -a folders=() files=()
+    local -A ignored=()
+
+    for glob in "${WHOLE_FOLDERS[@]}"; do
+        # shellcheck disable=SC2231 # $glob is a pattern: it has to expand
+        for dir in "$pkg"/$glob; do
+            dir="${dir%/}"
+            folders+=("${dir#"$pkg"/}")
+            printf 'D%s\0' "${dir#"$pkg"/}"
+        done
+    done
+
+    while IFS= read -r -d '' rel; do
+        case "/$rel" in */.git/* | */.gitignore | */.gitmodules | */.stow-local-ignore) continue ;; esac
+        for folder in "${folders[@]}"; do
+            [[ "$rel" == "$folder"/* ]] && continue 2
+        done
+        files+=("$rel")
+    done < <(cd "$pkg" && find . -mindepth 1 ! -type d -printf '%P\0')
+    (( ${#files[@]} )) || return 0
+
+    # Tracked files are never reported as ignored, so only generated ones are.
+    if git -C "$pkg" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+        while IFS= read -r -d '' rel; do
+            ignored[$rel]=1
+        done < <(cd "$pkg" && printf '%s\0' "${files[@]}" | git check-ignore -z --stdin || true)
+    fi
+    for rel in "${files[@]}"; do
+        if [[ -n "${ignored[$rel]:-}" ]]; then printf 'S%s\0' "$rel"; else printf 'F%s\0' "$rel"; fi
+    done
+}
 
 # Move PATH into this run's backup folder, keeping its place under $HOME.
 backup() {

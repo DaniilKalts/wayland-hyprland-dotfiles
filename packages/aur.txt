@@ -14,7 +14,7 @@ herdr-bin herdr-app-bin
 cursor-bin visual-studio-code-bin antigravity
 
 # Development: API clients
-postman-bin insomnia
+postman-bin insomnia-bin
 
 # System Monitoring & Hardware
 ps_mem

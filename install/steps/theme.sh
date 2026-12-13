@@ -26,6 +26,8 @@ GTK_SETTINGS=(
     "cursor-theme Dracula-cursors"
     "cursor-size 24"
     "color-scheme prefer-dark"
+    "font-name JetBrains Mono 10"
+    "monospace-font-name JetBrains Mono 10"
 )
 session=()
 [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || session=(dbus-run-session --)
@@ -40,7 +42,7 @@ else
             applied=0
         fi
     done
-    if (( applied )); then ok "GTK uses Dracula"; fi
+    if (( applied )); then ok "GTK uses Dracula and JetBrains Mono"; fi
 fi
 
 # ── VS Code ───────────────────────────────────────────────────────────────────
@@ -69,13 +71,51 @@ TELEGRAM_THEME="$HOME/.local/share/dracula-telegram"
 git_sync https://github.com/dracula/telegram.git "$TELEGRAM_THEME" "Dracula for Telegram"
 
 # ── LibreOffice ───────────────────────────────────────────────────────────────
-# Its profile exists only after the first start.
-if [[ -d "$HOME/.config/libreoffice" ]]; then
+# Menus and dialogs follow the GTK theme and font (Dracula, JetBrains Mono).
+# The profile gets dark icons, a dark UI with white pages, JetBrains Mono for
+# new documents, Dracula's color palette, and Dracula's application colors to
+# pick from (install/libreoffice-settings.py says why).
+if has soffice; then
     LIBREOFFICE_THEME="$HOME/.local/share/dracula-libreoffice"
     git_sync https://github.com/dracula/libreoffice.git "$LIBREOFFICE_THEME" "Dracula for LibreOffice"
-    for profile in "$HOME"/.config/libreoffice/*/user/config; do
-        cp -u "$LIBREOFFICE_THEME/dracula.soc" "$profile/"
-    done
+
+    profiles=("$HOME"/.config/libreoffice/*/user)
+    created=0
+    if (( ${#profiles[@]} == 0 )); then
+        # Never started yet: create the profile now, so the first start is already set up.
+        timeout 120 soffice --headless --terminate_after_init > /dev/null 2>&1 || true
+        profiles=("$HOME"/.config/libreoffice/*/user)
+        created=1
+    fi
+
+    settings=(python3 "$DOTFILES/install/libreoffice-settings.py")
+    if [[ ! -f "$LIBREOFFICE_THEME/dracula.xcu" ]]; then
+        fail "Dracula for LibreOffice is missing, so LibreOffice was not themed"
+    elif (( ${#profiles[@]} == 0 )); then
+        fail "Could not create a LibreOffice profile. Start LibreOffice once, then run ./install.sh again"
+    elif pgrep -u "$USER" -x soffice.bin > /dev/null; then
+        # It rewrites its settings file when it quits, which would undo the changes.
+        note "Close LibreOffice, then run ./install.sh again to finish setting it up"
+    else
+        for profile in "${profiles[@]}"; do
+            mkdir -p "$profile/config"
+            cp -u "$LIBREOFFICE_THEME/dracula.soc" "$profile/config/"
+            xcu="$profile/registrymodifications.xcu"
+            if "${settings[@]}" --check "$profile" "$LIBREOFFICE_THEME/dracula.xcu"; then
+                continue
+            elif (( created )); then
+                "${settings[@]}" "$profile" "$LIBREOFFICE_THEME/dracula.xcu"
+                info "Set up a new LibreOffice profile"
+            else
+                # Options changed in LibreOffice since the last run: keep a copy, then set them back.
+                mkdir -p "$BACKUP_DIR/${profile#"$HOME"/}"
+                [[ -f "$xcu" ]] && cp -p "$xcu" "$BACKUP_DIR/${profile#"$HOME"/}/"
+                "${settings[@]}" "$profile" "$LIBREOFFICE_THEME/dracula.xcu"
+                info "Updated the LibreOffice settings (the old ones are in $(tilde "$BACKUP_DIR"))"
+            fi
+        done
+        ok "LibreOffice has dark icons and UI, white pages, JetBrains Mono, and Dracula's palette and colors"
+    fi
 else
-    info "LibreOffice gets its Dracula palette after its first start: run './install.sh theme' then"
+    fail "LibreOffice is missing (it comes from packages/pacman.txt)"
 fi

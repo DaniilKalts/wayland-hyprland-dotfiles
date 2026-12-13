@@ -18,11 +18,9 @@ mapfile -t wanted < <(wanted_aur_packages)
 install_missing yay "${wanted[@]}"
 
 # Official packages were upgraded by the system step; this upgrades the AUR ones.
-if (( UPGRADE )); then
-    info "Upgrading AUR packages"
-    if yay -Sua --noconfirm --answerclean None --answerdiff None; then
-        ok "AUR packages are up to date"
-    else
-        fail "Some AUR packages failed to upgrade. Run 'yay -Sua' to see why"
-    fi
+info "Upgrading AUR packages"
+if yay -Sua "${YAY_FLAGS[@]}"; then
+    ok "AUR packages are up to date"
+else
+    fail "Some AUR packages failed to upgrade. Run 'yay -Sua' to see why"
 fi

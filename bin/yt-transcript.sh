@@ -1,164 +1,310 @@
 #!/usr/bin/env bash
-# yt-transcript.sh [-c|-w] URL: print a Markdown transcript of a YouTube video to stdout.
-#   Source: human subtitles if any; else Whisper large-v3-turbo (faster-whisper, batched) on
-#   the GPU; else YouTube auto-captions. -c forces captions (fastest), -w forces Whisper.
-#   Warnings (possible gaps, repetition loops) go to stderr with the progress messages.
-#   Examples: yt-transcript.sh URL > talk.md;  yt-transcript.sh URL | wl-copy
-# Needs: yt-dlp, jq, python3; for Whisper: whisper-ctranslate2. All come from ./install.sh
-#   (packages, apps), which adds the CUDA libraries for the GPU when there is an NVIDIA one.
-# Settings below were chosen by benchmarking against human subtitles (en + ru).
-set -euo pipefail
+# yt-transcript.sh [-c|-w] URL > transcript.md
+exec python3 -I - "$@" <<'PY'
+import argparse
+from bisect import bisect_right
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 
-mode=auto
-while getopts cw o; do case $o in c) mode=captions ;; w) mode=whisper ;; *) exit 2 ;; esac; done
-shift $((OPTIND - 1))
-[ $# -eq 1 ] || { sed -n '2,6s/^# \{0,1\}//p' "$0" >&2; exit 2; }
-url=$1
-log() { printf 'yt-transcript: %s\n' "$*" >&2; }
-W=$(mktemp -d "${TMPDIR:-/tmp}/yt-transcript.XXXXXX")
-trap 'rm -rf "$W"' EXIT
 
-# yt-dlp, retried only on transient failures (YouTube intermittently answers 403).
-ytdl() {
-  local i e; e=$(mktemp -p "$W")
-  for i in 1 2 3; do
-    yt-dlp -q --no-warnings --no-playlist "$@" 2> "$e" && return
-    grep -q -E 'HTTP Error (403|429|5[0-9]{2})|timed out|[Cc]onnection|Temporary failure' "$e" || break
-    sleep "$i"
-  done
-  grep -v '^WARNING' "$e" >&2; return 1
-}
+def log(message):
+    print(f"yt-transcript: {message}", file=sys.stderr, flush=True)
 
-# 1. Metadata, plus human ru/en subtitles if the video has any (one request each).
-ytdl --skip-download --write-info-json --write-subs --sub-langs '^(ru|en)([-_][A-Za-z0-9-]+)?$' \
-  --sub-format json3 -o "$W/v" "$url" || { log "cannot fetch the video (see the error above)"; exit 1; }
-M=$W/v.info.json
 
-# Language = original audio track > uploader's language > original-ASR captions
-#   > the human subtitles' language, if they exist in exactly one language.
-read -r L sub kind < <(jq -r '
-  def lang: (. // "") | split("-") | .[0] // "";
-  ((.automatic_captions // {}) | keys) as $a
-  | ((.subtitles // {}) | keys | map(lang) | unique) as $ml
-  | ([.formats[]? | select((.format_note // "") | test("original"; "i")) | .language | lang]
-     + [.language | lang] + [$a[] | select(endswith("-orig")) | sub("-orig$"; "")]
-     + (if ($ml | length) == 1 then $ml else [] end)
-     | map(select(. != "")) | first // "") as $L
-  | ((.subtitles // {}) | keys | map(select($L != "" and test("^" + $L + "($|[-_])"))) | first) as $m
-  | ($m // ([$L + "-orig", $L] | map(select(. as $k | $a | index($k))) | first)) as $s
-  | "\(if $L == "" then "-" else $L end) \($s // "-") \(if $m then "manual" elif $s then "auto" else "none" end)"
-' "$M")
-[ "$L" = - ] && L=""
+def download(*args):
+    command = ["yt-dlp", "-q", "--no-warnings", "--no-playlist", *map(str, args)]
+    for attempt in range(3):
+        result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                encoding="utf-8", errors="replace")
+        if result.returncode == 0:
+            return
+        error = result.stderr.strip() or f"yt-dlp exited with status {result.returncode}"
+        if attempt == 2 or not re.search(r"HTTP Error (403|429|5\d\d)|timed out|connection|temporary failure", error, re.I):
+            raise ValueError(error)
+        time.sleep(2 ** attempt)
 
-# Human subtitles count only if downloaded and covering the speech (>= 50 words/min).
-if [ "$kind" = manual ]; then
-  wpm=$(python3 -I -c 'import json,sys
-d = json.load(open(sys.argv[1])); m = json.load(open(sys.argv[2])).get("duration") or 1
-print(int(60 * len("".join(s.get("utf8", "") for e in d.get("events", []) for s in e.get("segs") or []).split()) / m))' \
-    "$W/v.$sub.json3" "$M" 2> /dev/null || echo 0)
-  [ "$wpm" -ge 50 ] || { log "human subtitles look incomplete ($wpm words/min); not using them"; kind=auto; }
-fi
 
-gpu=false; nvidia-smi -L > /dev/null 2>&1 && gpu=true
-hasw=false; command -v whisper-ctranslate2 > /dev/null && hasw=true
-case $mode in
-  auto) if [ "$kind" = manual ]; then src=manual
-        elif $hasw && $gpu; then src=whisper
-        elif [ "$sub" != - ]; then src=captions
-        else src=whisper; fi ;;
-  captions) [ "$kind" = manual ] && src=manual || src=captions ;;
-  whisper) src=whisper ;;
-esac
-asr=$L-orig; jq -e --arg k "$asr" '.automatic_captions[$k]' "$M" > /dev/null 2>&1 || asr=$L
-[ "$src" = captions ] && [ "$sub" = - ] && { log "no captions for this video; drop -c"; exit 1; }
-[ "$src" = whisper ] && ! $hasw && { log "whisper-ctranslate2 not installed (see the header of $0)"; exit 1; }
+def read_json(path):
+    with path.open(encoding="utf-8") as stream:
+        return json.load(stream)
 
-auto_caps() {  # YouTube's auto-captions in the original language -> $W/auto.<lang>.json3
-  ytdl --load-info-json "$M" --skip-download --write-auto-subs --sub-langs "^$asr\$" \
-    --sub-format json3 -o "subtitle:$W/auto"
-}
 
-check=""
-case $src in
-  manual)
-    log "using the video's human subtitles ($sub)"
-    in=$W/v.$sub.json3; label="YouTube subtitles ($sub)" ;;
-  captions)
-    log "using YouTube auto-captions ($asr)"
-    auto_caps; in=$W/auto.$asr.json3; label="YouTube auto-captions ($asr)" ;;
-  whisper)
-    if $gpu; then dev=(--device cuda --compute_type int8_float16); else dev=(--device cpu --compute_type int8); fi
-    log "transcribing with Whisper on ${dev[1]} (GPU: ~45 s per 20 min of video; CPU: much slower)"
-    # Captions for the completeness check download in parallel with the audio and Whisper.
-    if [ -n "$L" ] && [ "$sub" != - ]; then auto_caps > /dev/null 2>&1 & caps=$!; fi
-    # Saved metadata first (no re-extraction); on failure re-extract, since a 403'd link stays bad.
-    yt-dlp -q --no-warnings --load-info-json "$M" -f 'ba/b' -o "$W/audio.%(ext)s" 2> /dev/null \
-      || ytdl -f 'ba/b' -o "$W/audio.%(ext)s" "$url" || { log "cannot download the audio"; exit 1; }
-    nv=$(printf '%s\n' "$(uv tool dir 2> /dev/null)"/whisper-ctranslate2/lib/python3*/site-packages/nvidia | head -1)
-    export LD_LIBRARY_PATH="$nv/cublas/lib:$nv/cudnn/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    # Prompt: title + chapter titles as sentences (helps names and terms; tags hurt, lists cost punctuation).
-    prompt=$(jq -r '[.title, (.chapters // [])[].title] | map(sub("[.!?…\\s]+$"; "")) | join(". ") | .[0:400] + "."' "$M")
-    whisper-ctranslate2 "$W"/audio.* --model large-v3-turbo ${L:+--language "$L"} "${dev[@]}" \
-      --batched True --batch_size 8 --initial_prompt "$prompt" \
-      --output_format json --output_dir "$W" --verbose False > /dev/null 2> "$W/whisper.log" \
-      || { tail -5 "$W/whisper.log" >&2; exit 1; }
-    in=$W/audio.json; label="Whisper large-v3-turbo (faster-whisper, ${dev[1]})"
-    if [ -n "${caps:-}" ] && wait "$caps"; then check=$W/auto.$asr.json3; fi ;;
-esac
+def base_language(tag):
+    return re.split("[-_]", tag.lower(), maxsplit=1)[0]
 
-# JSON -> Markdown (header, chapter headings, ~25 s timestamped paragraphs) + integrity warnings.
-python3 -I - "$M" "$in" "$label" "$check" << 'PY'
-import collections, json, os, re, sys
-meta, src, label, check = json.load(open(sys.argv[1])), json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
-def warn(msg): print(f"yt-transcript: WARNING: {msg}", file=sys.stderr)
-def caption_words(d): return [(e["tStartMs"] + s.get("tOffsetMs", 0), s.get("utf8", ""))
-                              for e in d.get("events", []) for s in e.get("segs") or []]
-whisper = "segments" in src  # whisper segments end at pauses; captions need a sentence end
-w = caption_words(src) + [(int(s["start"] * 1000), " " + s["text"]) for s in src.get("segments", [])]
-long = (meta.get("duration") or 0) >= 3600
-def ts(ms):
-    h, r = divmod(ms // 1000, 3600); m, s = divmod(r, 60)
-    return f"{h}:{m:02d}:{s:02d}" if long else f"{m:02d}:{s:02d}"
-FILL = re.compile(r"(?<![\w-])(?:э+(?:-э+)*|а-а+|м-м+|uh|um|erm)(?![\w-]),?", re.I)
-END = re.compile(r"[.!?…]\s*$")
-def clean(t):
-    t = re.sub(r"\[[^\]]*\]", " ", t)  # [Музыка], [Applause]
-    t = re.sub(r"\s+", " ", FILL.sub(" ", t.replace("\n", " ")))
-    t = re.sub(r"([,.!?…:;]),+", r"\1", re.sub(r"\s+([,.!?…:;])", r"\1", t)).strip(" ,")
-    return re.sub(r"(^|[.!?…] )(\w)", lambda m: m[1] + m[2].upper(), t)
-chap = sorted((int(c["start_time"] * 1000), c["title"]) for c in meta.get("chapters") or [])
-paras, cur, t0 = [], "", None
-def flush():
-    global cur, t0
-    if clean(cur):
-        paras.append(f"[{ts(t0)}] {clean(cur)}")
-    cur, t0 = "", None
-for ms, t in w:
-    if chap and ms >= chap[0][0] and (whisper or not cur.strip() or END.search(cur) or ms - chap[0][0] > 10000):
-        flush(); paras.append(f"## {chap[0][1]}")
-        while chap and ms >= chap[0][0]:
-            chap.pop(0)
-    t0 = ms if t0 is None else t0
-    cur += t if cur.endswith(" ") or t.startswith(" ") else " " + t
-    if whisper or ms - t0 > 25000 and END.search(cur) or ms - t0 > 60000:  # whisper: ~30 s chunks
-        flush()
-flush()
-d = meta.get("upload_date") or ""
-print(f"# {meta['title']}\n")
-for k, v in [("Channel", meta.get("channel") or meta.get("uploader")), ("URL", f"https://youtu.be/{meta['id']}"),
-             ("Published", d and f"{d[:4]}-{d[4:6]}-{d[6:]}"), ("Duration", meta.get("duration_string")),
-             ("Source", label)]:
-    if v:
-        print(f"- {k}: {v}")
-print("\n" + "\n\n".join(paras))
-words = re.findall(r"\w+", " ".join(p for p in paras if p[0] == "[").lower())
-print(f"yt-transcript: {sum(p[0] == '[' for p in paras)} paragraphs, {len(words)} words", file=sys.stderr)
-loops = [" ".join(g) for g, n in collections.Counter(zip(*(words[i:] for i in range(6)))).items() if n >= 3]
-if loops:
-    warn(f"phrase repeated 3+ times, possible Whisper loop: \"{loops[0]}\"")
-if check and os.path.exists(check):
-    ref = len(re.findall(r"\w+", "".join(t for _, t in caption_words(json.load(open(check))))))
-    if ref and len(words) < 0.85 * ref:
-        warn(f"Whisper gave {len(words)} words but YouTube's captions have {ref}; "
-             "some speech may be missing (compare with -c)")
+
+def select_tracks(meta):
+    manual = meta.get("subtitles") or {}
+    automatic = meta.get("automatic_captions") or {}
+    originals = [tag for tag in automatic if tag.endswith("-orig")]
+    audio = next((fmt["language"] for fmt in meta.get("formats", [])
+                  if fmt.get("language") and "original" in (fmt.get("format_note") or "").lower()), None)
+    language = audio or (originals[0][:-5] if len(originals) == 1 else None) or meta.get("language")
+    candidates = [tag for tag in manual if tag != "live_chat"]
+    target = language
+    if not target and len({base_language(tag) for tag in candidates}) == 1:
+        target = candidates[0]
+    def rank(tag):
+        return (tag != target, tag != base_language(target), tag)
+
+    human = sorted((tag for tag in candidates if target and base_language(tag) == base_language(target)), key=rank)
+    native = []
+    for tag, formats in automatic.items():
+        if not language or base_language(tag) != base_language(language):
+            continue
+        if tag.endswith("-orig") or (tag in {language, base_language(language)} and
+                                     all("tlang=" not in fmt.get("url", "") for fmt in formats)):
+            native.append(tag)
+    native.sort(key=lambda tag: (not tag.endswith("-orig"), rank(tag.removesuffix("-orig"))))
+    return language, human, native
+
+
+def millis(value, scale):
+    if not isinstance(value, (float, int)) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"invalid timestamp {value!r}")
+    return round(value * scale)
+
+
+def cues(document, whisper=False):
+    result = []
+    if whisper:
+        for segment in document["segments"]:
+            start = millis(segment["start"], 1000)
+            end = millis(segment["end"], 1000)
+            text = segment["text"].strip()
+            if text:
+                result.append((start, max(start, end), text))
+    else:
+        for event in document["events"]:
+            parts = event.get("segs") or []
+            if not parts:
+                continue
+            start = millis(event["tStartMs"], 1)
+            end = start + millis(event.get("dDurationMs", 0), 1)
+            text = "".join(part["utf8"] for part in parts).strip()
+            if text:
+                first = next(part for part in parts if part["utf8"].strip())
+                first_ms = start + millis(first.get("tOffsetMs", 0), 1)
+                last_ms = start + millis(parts[-1].get("tOffsetMs", 0), 1)
+                result.append((first_ms, max(first_ms, end, last_ms), text))
+    if not result:
+        raise ValueError("track contains no timed text")
+    result.sort(key=lambda cue: cue[0])
+    return result
+
+
+def fetch_track(directory, info, tags, automatic):
+    prefix = "auto" if automatic else "manual"
+    for tag in tags:
+        try:
+            download("--load-info-json", info, "--skip-download",
+                     "--write-auto-subs" if automatic else "--write-subs",
+                     "--sub-langs", "^" + re.escape(tag) + "$", "--sub-format", "json3",
+                     "-o", directory / (prefix + ".%(ext)s"))
+            return cues(read_json(directory / f"{prefix}.{tag}.json3")), tag
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            log(f"cannot use {prefix} track {tag}: {error}")
+    return None
+
+
+def missing_speech(candidate, reference):
+    ends = []
+    starts = []
+    for start, end, _ in candidate:
+        starts.append(start)
+        ends.append(max(end, ends[-1] if ends else 0))
+    first_gap = None
+    missed_words = 0
+    for start, end, text in reference:
+        index = bisect_right(starts, end + 3000) - 1
+        if index < 0 or ends[index] < start - 3000:
+            if first_gap is None:
+                first_gap = start
+            missed_words += len(text.split())
+            if missed_words >= 12:
+                return first_gap
+    return None
+
+
+def timestamp(ms, hours=False):
+    minutes, seconds = divmod(ms // 1000, 60)
+    if hours or minutes >= 60:
+        return f"{minutes // 60}:{minutes % 60:02}:{seconds:02}"
+    return f"{minutes:02}:{seconds:02}"
+
+
+def transcribe(directory, info, url, meta, language, device):
+    audio = directory / "audio.media"
+    if not audio.exists():
+        choices = []
+        if language and re.fullmatch(r"[a-zA-Z0-9_-]+", language):
+            base = base_language(language)
+            for condition in ("[format_note*=original]", f"[language={language}]",
+                              f"[language={base}]", f"[language^={base}-]"):
+                choices.extend(fmt + condition for fmt in ("ba", "b"))
+            if any(fmt.get("language") and fmt.get("acodec") != "none" for fmt in meta.get("formats", [])):
+                choices.extend(("ba[language=?und]", "b[language=?und]"))
+            else:
+                choices.extend(("ba", "b"))
+        selector = "/".join(choices) or "ba/b"
+        options = ("-f", selector, "-o", audio)
+        try:
+            download("--load-info-json", info, *options)
+        except ValueError:
+            download(*options, "--", url)
+    environment = os.environ.copy()
+    if device == "cuda" and shutil.which("uv"):
+        root = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True)
+        if root.returncode == 0:
+            libraries = sorted(Path(root.stdout.strip()).glob("whisper-ctranslate2/lib/python*/site-packages/nvidia/*/lib"))
+            if libraries:
+                paths = list(map(str, libraries))
+                if environment.get("LD_LIBRARY_PATH"):
+                    paths.append(environment["LD_LIBRARY_PATH"])
+                environment["LD_LIBRARY_PATH"] = os.pathsep.join(paths)
+    prompt = ". ".join(filter(None, [meta.get("title"), *(chapter.get("title") for chapter in meta.get("chapters") or [])]))
+    command = ["whisper-ctranslate2", str(audio), "--model", "large-v3-turbo", "--device", device,
+               "--compute_type", "int8_float16" if device == "cuda" else "int8",
+               "--batched", "True", "--batch_size", "8", "--output_format", "json",
+               "--output_dir", str(directory), "--verbose", "False"]
+    if language:
+        command.extend(("--language", base_language(language)))
+    if prompt:
+        command.extend(("--initial_prompt", prompt[:400]))
+    log(f"transcribing with Whisper on {device}")
+    result = subprocess.run(command, env=environment, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
+    if result.returncode:
+        raise ValueError("\n".join(result.stderr.splitlines()[-5:]) or f"Whisper exited with status {result.returncode}")
+    return cues(read_json(directory / "audio.json"), whisper=True)
+
+
+def choose_source(directory, info, url, meta, mode):
+    language, human, native = select_tracks(meta)
+    has_whisper = shutil.which("whisper-ctranslate2")
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        reference = pool.submit(fetch_track, directory, info, native, True)
+        manual = fetch_track(directory, info, human, False) if mode != "whisper" else None
+        if manual:
+            auto = reference.result()
+            gap = missing_speech(manual[0], auto[0]) if auto else None
+            if gap is None:
+                return manual[0], f"YouTube subtitles ({manual[1]})"
+            log(f"human subtitles lack captioned speech near {timestamp(gap)}")
+            reverse_gap = missing_speech(auto[0], manual[0])
+            if reverse_gap is not None:
+                log(f"WARNING: auto-captions also lack speech near {timestamp(reverse_gap)}; keeping human subtitles")
+                return manual[0], f"YouTube subtitles ({manual[1]})"
+        gpu = (mode != "captions" and has_whisper and shutil.which("nvidia-smi") and
+               subprocess.run(["nvidia-smi", "-L"], capture_output=True).returncode == 0)
+        for device in ("cuda", "cpu"):
+            if device == "cuda" and not gpu:
+                continue
+            if device == "cpu" and mode != "whisper":
+                auto = reference.result()
+                if auto:
+                    return auto[0], f"YouTube auto-captions ({auto[1]})"
+            if mode == "captions" or not has_whisper:
+                break
+            try:
+                speech = transcribe(directory, info, url, meta, language, device)
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                log(f"Whisper on {device} failed: {error}")
+                continue
+            auto = reference.result()
+            gap = missing_speech(speech, auto[0]) if auto else None
+            if gap is not None:
+                log(f"WARNING: YouTube captions contain speech missing from Whisper near {timestamp(gap)}")
+                if mode != "whisper" and missing_speech(auto[0], speech) is None:
+                    return auto[0], f"YouTube auto-captions ({auto[1]})"
+            elif auto:
+                spoken_words = sum(len(text.split()) for _, _, text in speech)
+                caption_words = sum(len(text.split()) for _, _, text in auto[0])
+                if spoken_words < 0.85 * caption_words:
+                    log(f"WARNING: Whisper has {spoken_words} words versus {caption_words} in captions; compare with -c")
+            return speech, f"Whisper large-v3-turbo (faster-whisper, {device})"
+    if mode == "captions":
+        raise ValueError("no usable original-language captions; drop -c to try Whisper")
+    if not has_whisper:
+        raise ValueError("whisper-ctranslate2 is not installed")
+    raise ValueError("could not transcribe the audio")
+
+
+def render(meta, transcript, label):
+    duration = meta.get("duration") or 0
+    hours = max(duration, transcript[-1][0] / 1000) >= 3600
+    chapters = sorted((millis(chapter["start_time"], 1000), chapter["title"])
+                      for chapter in meta.get("chapters") or [] if chapter.get("title") and chapter.get("start_time") is not None)
+    lines = [f"# {meta['title']}", ""]
+    date = meta.get("upload_date") or ""
+    for key, value in (("Channel", meta.get("channel") or meta.get("uploader")),
+                       ("URL", f"https://youtu.be/{meta['id']}"),
+                       ("Published", f"{date[:4]}-{date[4:6]}-{date[6:]}" if date else ""),
+                       ("Duration", meta.get("duration_string")), ("Source", label)):
+        if value:
+            lines.append(f"- {key}: {value}")
+    parts = []
+    paragraphs = 0
+    chapter_index = 0
+    start = previous_end = 0
+    for position, end, raw in transcript:
+        heading = chapter_index < len(chapters) and chapters[chapter_index][0] <= position
+        if parts and (heading or position - previous_end >= 5000 or position - start >= 60000 or
+                      (position - start >= 25000 and re.search(r"[.!?…][\"'»”)]*$", parts[-1]))):
+            lines.extend(("", f"[{timestamp(start, hours)}] {' '.join(parts)}"))
+            parts.clear()
+            paragraphs += 1
+        while chapter_index < len(chapters) and chapters[chapter_index][0] <= position:
+            lines.extend(("", f"## {chapters[chapter_index][1]}"))
+            chapter_index += 1
+        if not parts:
+            start = position
+        parts.append(" ".join(raw.split()))
+        previous_end = end
+    lines.extend(("", f"[{timestamp(start, hours)}] {' '.join(parts)}"))
+    for _, title in chapters[chapter_index:]:
+        lines.extend(("", f"## {title}"))
+    words = re.findall(r"\w+", " ".join(text for _, _, text in transcript).casefold())
+    log(f"{paragraphs + 1} paragraphs, {len(words)} words")
+    if label.startswith("Whisper"):
+        phrases = Counter(tuple(words[index:index + 6]) for index in range(len(words) - 5))
+        loop = next((phrase for phrase, count in phrases.items() if count >= 3), None)
+        if loop:
+            log(f"WARNING: repeated phrase, possible Whisper loop: {' '.join(loop)}")
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="yt-transcript.sh", description="Print a timestamped Markdown transcript.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("-c", dest="mode", action="store_const", const="captions", help="captions only")
+    modes.add_argument("-w", dest="mode", action="store_const", const="whisper", help="Whisper only")
+    parser.add_argument("url", metavar="URL")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="yt-transcript.") as temp:
+        directory = Path(temp)
+        info = directory / "video.info.json"
+        download("--skip-download", "--write-info-json", "--ignore-no-formats-error",
+                 "-o", directory / "video.%(ext)s", "--", args.url)
+        meta = read_json(info)
+        transcript, label = choose_source(directory, info, args.url, meta, args.mode)
+        log(f"using {label}")
+        print(render(meta, transcript, label))
+
+
+try:
+    main()
+except (OSError, ValueError, TypeError, KeyError) as error:
+    log(str(error))
+    sys.exit(1)
 PY

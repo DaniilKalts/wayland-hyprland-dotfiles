@@ -67,7 +67,13 @@ obs-studio vlc cava
 firefox-developer-edition torbrowser-launcher tor qbittorrent
 
 # Apps
-telegram-desktop obsidian libreoffice-still zathura zathura-pdf-mupdf
+telegram-desktop obsidian zathura zathura-pdf-mupdf
+
+# Office: LibreOffice with English and Russian spelling, English hyphenation and
+# thesaurus, and fonts metric-compatible with Calibri, Cambria, Arial, Times New
+# Roman and Courier New, so .docx and .xlsx files keep their layout
+libreoffice-still hunspell-en_us hunspell-ru hyphen-en mythes-en
+ttf-carlito ttf-caladea ttf-liberation ttf-dejavu
 
 # Fun
 cmatrix cowsay figlet lolcat toilet sl
