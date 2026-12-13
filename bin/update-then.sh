@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Update the system, then reboot or power off; a failed or declined update stops here.
 set -euo pipefail
 
 case "${1:-}" in

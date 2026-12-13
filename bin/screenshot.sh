@@ -41,7 +41,6 @@ annotate() {
     satty --filename "$tmp"
 }
 
-# Saved files are announced by screenshot-watcher.sh.
 case "$mode" in
     fullscreen | region) annotate "$mode" ;;
     fullscreen-save | region-save) capture "${mode%-save}" "$dir/screenshot-$(date +%Y%m%d-%H%M%S).png" ;;

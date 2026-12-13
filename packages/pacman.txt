@@ -1,8 +1,4 @@
-# Packages from the official Arch repositories, installed by `./install.sh packages`.
-# Any number of names per line; everything after # is a comment.
-# GPU drivers, CPU microcode and kernel headers are not listed here: install/lib.sh
-# (hardware_packages) picks them for the machine it runs on.
-# AUR packages go in aur.txt.
+# Hardware-specific packages are selected in install/lib.sh.
 
 # Base
 base-devel git stow pciutils man-db less openssh
@@ -24,7 +20,7 @@ networkmanager bluez bluez-utils blueman bluetui nmap nload
 # Terminal & Shell
 kitty zsh tmux
 
-# Editors (Neovim itself is a pinned release: see bin/install-neovim.sh)
+# Editors
 vim nano
 
 # CLI Tools
@@ -35,7 +31,7 @@ chafa glow tokei go-task yt-dlp
 # Git
 git-delta github-cli git-filter-repo tig
 
-# Development: languages & build tools (also used by Neovim's Mason)
+# Development
 nodejs npm pnpm python python-pip uv go rustup jdk-openjdk
 tree-sitter-cli cmake opencode shellcheck stylua
 
@@ -69,9 +65,7 @@ firefox-developer-edition torbrowser-launcher tor qbittorrent
 # Apps
 telegram-desktop obsidian zathura zathura-pdf-mupdf
 
-# Office: LibreOffice with English and Russian spelling, English hyphenation and
-# thesaurus, and fonts metric-compatible with Calibri, Cambria, Arial, Times New
-# Roman and Courier New, so .docx and .xlsx files keep their layout
+# Office
 libreoffice-still hunspell-en_us hunspell-ru hyphen-en mythes-en
 ttf-carlito ttf-caladea ttf-liberation ttf-dejavu
 

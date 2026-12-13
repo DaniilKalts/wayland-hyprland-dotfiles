@@ -29,6 +29,5 @@ hl.window_rule({
 
 hl.layer_rule({ match = { namespace = "waybar" }, no_anim = true })
 
--- Super+V fades windows out and in by tagging them (modules/visibility.lua).
--- Keep this rule last so it wins over the opacity rules above.
+-- Keep last so the fade overrides other opacity rules.
 hl.window_rule({ match = { tag = "fading" }, opacity = "0 0 0" })

@@ -1,6 +1,3 @@
-// Shows "Copied to clipboard" when you copy from a terminal:
-// - mouse selection (copy_on_select): once the clipboard actually changes
-// - Ctrl+Shift+C / Ctrl+Insert: bound to "copy-toast.copy" in keys.json
 import { View, div } from "gpui-kit";
 import { focused, run, notify, nextCommand, panes, exec, openOverlay, shared, setShared } from "herdr";
 
@@ -15,8 +12,7 @@ const toast = () => notify({ title: "Copied to clipboard", level: "success", tim
 
 export default class CopyToast extends View {
   init(_props, cx) {
-    // Mouse selections: Herdr copies on mouse release. While a selection exists,
-    // watch the clipboard; once it changes, the copy really happened -> toast + clear.
+    // Herdr copies a mouse selection on release.
     cx.spawn(async (cx) => {
       let before = null, term = null;
       for (;;) {
@@ -32,7 +28,6 @@ export default class CopyToast extends View {
         }
       }
     });
-    // Keyboard copy.
     cx.spawn(async () => {
       for (;;) {
         const c = await nextCommand();
@@ -44,14 +39,11 @@ export default class CopyToast extends View {
           if (list.length > 1) run("pane.focus", { pane: list[(i + step) % list.length].pane });
         }
         if (c === "spiral") {
-          // Like ~/.local/bin/herdr-spiral-split.sh: split the newest (last) pane,
-          // alternating right / down.
           const tab = focused()?.tab;
           const list = panes().filter((p) => p.tab === tab);
           if (list.length) run("pane.split", { pane: list[list.length - 1].pane, direction: list.length % 2 ? "right" : "down" });
         }
         if (c === "closetab") {
-          // Ask before closing the tab (Herdr's own confirm dialog: Enter = yes, Esc = no).
           const tab = focused()?.tab;
           if (tab) openOverlay({
             mod: "confirm", kind: "dialog", width: 380, height: 150,
@@ -68,7 +60,6 @@ export default class CopyToast extends View {
           });
         }
         if (c === "newtab") {
-          // Ask for the name first, then open the tab with it (Enter = create, Esc = cancel).
           openOverlay({
             mod: "tab-prompt", kind: "dialog", width: 420, height: 195,
             props: { title: "New tab", label: "Name", value: "", command: { name: "tab.new", args: {} } },
@@ -81,15 +72,12 @@ export default class CopyToast extends View {
           });
         }
         if (c === "palette") {
-          // Herdr's palette design with a strict search (mods/my-palette).
           openOverlay({ mod: "my-palette", kind: "dialog", width: 640, height: 460 });
         }
         if (c === "keys") {
-          // Grouped, readable keybind list (mods/my-keys).
           openOverlay({ mod: "my-keys", kind: "dialog", width: 640, height: 560 });
         }
         if (c === "sortagents") {
-          // Toggle the agents list sort (same value the sidebar's "Sort agents" menu sets).
           setShared("agents.sort", (shared("agents.sort") ?? "priority") === "priority" ? "grouped" : "priority");
         }
         if (c === "copy") { const f = focused(); run("terminal.copy"); if (f?.selection) { toast(); run("terminal.clear_selection", { terminal: f.terminal }); } }

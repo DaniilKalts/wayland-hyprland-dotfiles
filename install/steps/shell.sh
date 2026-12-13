@@ -1,16 +1,13 @@
 #!/usr/bin/env bash
-# Zsh as the login shell, with Oh My Zsh, Powerlevel10k and the plugins .zshrc loads.
 # shellcheck source=../lib.sh
 source "${BASH_SOURCE[0]%/*}/../lib.sh"
 
 OMZ="$HOME/.oh-my-zsh"
 OMZ_CUSTOM="$OMZ/custom"
 
-# A plain clone is what the Oh My Zsh installer makes too; .zshrc comes from home/zsh.
 git_sync https://github.com/ohmyzsh/ohmyzsh.git "$OMZ" "Oh My Zsh"
 [[ -d "$OMZ/.git" ]] || die "Oh My Zsh is missing, so its theme and plugins can't be installed"
 
-# Repository and where .zshrc expects it, under $ZSH_CUSTOM.
 ADDONS=(
     "romkatv/powerlevel10k                 themes/powerlevel10k"
     "zsh-users/zsh-syntax-highlighting     plugins/zsh-syntax-highlighting"
@@ -20,7 +17,6 @@ ADDONS=(
     "MichaelAquilina/zsh-you-should-use    plugins/you-should-use"
 )
 
-# Cloned or updated side by side: each is a separate small download.
 pids=()
 for addon in "${ADDONS[@]}"; do
     read -r repo dir <<< "$addon"

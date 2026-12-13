@@ -131,7 +131,6 @@
       "dnd-inhibited-none": ""
     },
     "return-type": "json",
-    // The script keeps running and prints a line whenever dunst's state changes (no polling).
     "exec": "~/.local/bin/dunst-notification.sh",
     "restart-interval": 5,
     "on-click": "dunstctl set-paused toggle"

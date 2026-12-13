@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Set the wallpaper last chosen in waypaper, falling back to the default one.
 set -euo pipefail
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}/waypaper/config.ini"

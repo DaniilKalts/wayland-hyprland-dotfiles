@@ -1,4 +1,3 @@
--- GTK theme, icons and cursor are stored in dconf by install.sh (theme step), not set here.
 local commands = {
     "~/.local/bin/waybar-restart.sh",
     "dunst",

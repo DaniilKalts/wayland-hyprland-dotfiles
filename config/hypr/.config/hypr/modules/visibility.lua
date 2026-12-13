@@ -1,16 +1,9 @@
--- Hide every window on the active workspace in a special workspace of its own,
--- and bring them back, fading them out and in. Used by Super+V and the 3-finger swipes.
 local M = {}
 
--- rules.lua gives windows with this tag opacity 0: tagging fades a window out and
--- untagging fades it back to its own opacity. The fade is the "fadeSwitch"
--- animation (it inherits "fade" in animations.lua, about 300 ms).
 local FADE_TAG = "fading"
 local FADE_MS = 300
 
--- The window that had focus when a workspace was hidden, by workspace id.
 local focused_before_hide = {}
--- Workspaces whose windows are still fading out: id -> { timer, windows }.
 local pending_hide = {}
 
 local function hidden_name(id)
@@ -41,8 +34,7 @@ local function move_all(windows, target)
     end
 end
 
--- Moving the focused window into a special workspace makes Hyprland open that
--- workspace on the monitor; close it again.
+-- Moving the focused window opens its special workspace.
 local function close_special(name)
     for _, monitor in ipairs(hl.get_monitors()) do
         local special = monitor.active_special_workspace
@@ -60,7 +52,6 @@ local function active_workspace()
     return workspace
 end
 
--- Stop a hide that is still fading out and fade the windows back in.
 local function cancel_hide(id)
     local pending = pending_hide[id]
     pending_hide[id] = nil
@@ -84,8 +75,6 @@ function M.hide()
         focused_before_hide[id] = focused.address
     end
 
-    -- Fade out where they are, then move them away. They stay tagged while hidden,
-    -- so they come back invisible and can fade in.
     tag_all(windows, "+")
     local timer = hl.timer(function()
         pending_hide[id] = nil
@@ -110,8 +99,7 @@ function M.show()
     -- Special workspaces have no id in the Lua API, so look them up by name.
     move_all(hl.get_workspace_windows("special:" .. name), id)
     close_special(name)
-    -- Untag everything here, which also recovers windows left invisible by a
-    -- config reload in the middle of a fade.
+    -- Recover windows left tagged by a config reload mid-fade.
     tag_all(hl.get_workspace_windows(id), "-")
 
     local address = focused_before_hide[id]
@@ -121,8 +109,6 @@ function M.show()
     end
 end
 
--- Show the hidden windows if there are any, otherwise hide the visible ones.
--- Pressing it again while they are still fading out brings them back.
 function M.toggle()
     local workspace = active_workspace()
     if workspace == nil then

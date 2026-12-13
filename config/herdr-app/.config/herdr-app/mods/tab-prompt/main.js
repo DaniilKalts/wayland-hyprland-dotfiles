@@ -1,14 +1,8 @@
-// Herdr's prompt for "New tab" / "New space": an empty name gives a fixed number
-// (like the TUI) instead of the automatic name that follows the running program.
-// props.what: "tab" (default) or "space".
-//
-// One file on purpose: this mod is linked file by file from the dotfiles, and Herdr
-// refuses an import ("./prompt.js") whose real path is outside the mod's folder.
+// Herdr rejects imports that resolve outside the mod directory.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces } from "herdr";
 
-// Herdr's shipped prompt mod (mods/prompt/main.js), unchanged. Enter saves, Esc cancels.
 class Prompt extends View {
   init(_props, cx) {
     this.text = props()?.value ?? "";
@@ -55,7 +49,6 @@ class Prompt extends View {
   }
 }
 
-// First number not already used as a name (closing "2" of 1,2,3 gives "2", not a second "3").
 const freeNumber = (names) => { const used = new Set(names); let n = 1; while (used.has(String(n))) n++; return String(n); };
 
 export default class TabPrompt extends Prompt {

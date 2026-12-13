@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Dracula everywhere: GTK, icons, cursor, and the apps that keep their theme outside ~/.config.
 # shellcheck source=../lib.sh
 source "${BASH_SOURCE[0]%/*}/../lib.sh"
 
-# ── Icons ─────────────────────────────────────────────────────────────────────
 ICONS="$HOME/.icons"
 if [[ -d "$ICONS/Dracula" ]]; then
     ok "Dracula icons are installed"
@@ -16,10 +14,6 @@ else
     ok "Installed the Dracula icons"
 fi
 
-# ── GTK ───────────────────────────────────────────────────────────────────────
-# Stored once in dconf, so Hyprland doesn't set them on every login. Without a
-# desktop session (a fresh install, on the console) a temporary D-Bus session
-# does the writing.
 GTK_SETTINGS=(
     "gtk-theme Dracula"
     "icon-theme Dracula"
@@ -45,7 +39,6 @@ else
     if (( applied )); then ok "GTK uses Dracula and JetBrains Mono"; fi
 fi
 
-# ── VS Code ───────────────────────────────────────────────────────────────────
 if has code; then
     if ! grep -qix dracula-theme.theme-dracula <<< "$(code --list-extensions 2> /dev/null)"; then
         code --install-extension dracula-theme.theme-dracula > /dev/null 2>&1 || fail "Could not install Dracula for VS Code"
@@ -55,7 +48,6 @@ if has code; then
     if [[ ! -s "$settings" ]]; then
         printf '{\n  "workbench.colorTheme": "Dracula Theme"\n}\n' > "$settings"
     elif ! grep -q '"workbench.colorTheme"' "$settings"; then
-        # settings.json may hold comments, which jq can't read: then it's left to you.
         if jq '. + {"workbench.colorTheme": "Dracula Theme"}' "$settings" > "$RUN_DIR/vscode.json" 2> /dev/null; then
             cat "$RUN_DIR/vscode.json" > "$settings"
         else
@@ -65,16 +57,10 @@ if has code; then
     ok "VS Code uses Dracula"
 fi
 
-# ── Telegram ──────────────────────────────────────────────────────────────────
 TELEGRAM_THEME="$HOME/.local/share/dracula-telegram"
 [[ -d "$TELEGRAM_THEME" ]] || note "Telegram: Settings > Chat Settings > ... > Import theme > $(tilde "$TELEGRAM_THEME")/colors.tdesktop-theme"
 git_sync https://github.com/dracula/telegram.git "$TELEGRAM_THEME" "Dracula for Telegram"
 
-# ── LibreOffice ───────────────────────────────────────────────────────────────
-# Menus and dialogs follow the GTK theme and font (Dracula, JetBrains Mono).
-# The profile gets dark icons, a dark UI with white pages, JetBrains Mono for
-# new documents, Dracula's color palette, and Dracula's application colors to
-# pick from (install/libreoffice-settings.py says why).
 if has soffice; then
     LIBREOFFICE_THEME="$HOME/.local/share/dracula-libreoffice"
     git_sync https://github.com/dracula/libreoffice.git "$LIBREOFFICE_THEME" "Dracula for LibreOffice"
@@ -82,7 +68,6 @@ if has soffice; then
     profiles=("$HOME"/.config/libreoffice/*/user)
     created=0
     if (( ${#profiles[@]} == 0 )); then
-        # Never started yet: create the profile now, so the first start is already set up.
         timeout 120 soffice --headless --terminate_after_init > /dev/null 2>&1 || true
         profiles=("$HOME"/.config/libreoffice/*/user)
         created=1
@@ -94,7 +79,6 @@ if has soffice; then
     elif (( ${#profiles[@]} == 0 )); then
         fail "Could not create a LibreOffice profile. Start LibreOffice once, then run ./install.sh again"
     elif pgrep -u "$USER" -x soffice.bin > /dev/null; then
-        # It rewrites its settings file when it quits, which would undo the changes.
         note "Close LibreOffice, then run ./install.sh again to finish setting it up"
     else
         for profile in "${profiles[@]}"; do
@@ -107,7 +91,6 @@ if has soffice; then
                 "${settings[@]}" "$profile" "$LIBREOFFICE_THEME/dracula.xcu"
                 info "Set up a new LibreOffice profile"
             else
-                # Options changed in LibreOffice since the last run: keep a copy, then set them back.
                 mkdir -p "$BACKUP_DIR/${profile#"$HOME"/}"
                 [[ -f "$xcu" ]] && cp -p "$xcu" "$BACKUP_DIR/${profile#"$HOME"/}/"
                 "${settings[@]}" "$profile" "$LIBREOFFICE_THEME/dracula.xcu"

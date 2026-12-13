@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Waybar's notification module: how many notifications wait while dunst is paused, and the pause state.
-# Prints one line now and another whenever dunst reports a change on D-Bus, so Waybar never polls.
 
 status() {
     local count paused text="" class="none"

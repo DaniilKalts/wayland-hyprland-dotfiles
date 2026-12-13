@@ -1,15 +1,8 @@
-// Herdr's toast, but when the window isn't active (another Hyprland workspace,
-// another app focused) the notification goes to the desktop via notify-send.
-//
-// One file on purpose: this mod is linked file by file from the dotfiles, and Herdr
-// refuses an import ("./toast.js") whose real path is outside the mod's folder.
+// Herdr rejects imports that resolve outside the mod directory.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, run, theme, exec, window } from "herdr";
 
-// Herdr's shipped toast mod (mods/toast/main.js), unchanged. Anything can post one
-// with notify({ title, body, level, icon, action }). Click to run its action
-// (e.g. go to the agent) and dismiss it.
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
 class Toast extends View {
@@ -49,7 +42,6 @@ class Toast extends View {
 }
 
 const ROOT = "/home/gopher/.config/herdr-app/";
-// The notification's own icon, else an agent icon whose name appears in the title/body.
 const AGENTS = ["claude", "codex", "gemini", "cursor", "copilot", "amp", "opencode", "crush", "droid"];
 function iconFor(n) {
   const abs = (p) => (p.startsWith("/") ? p : ROOT + p);

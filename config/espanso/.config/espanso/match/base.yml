@@ -1,14 +1,11 @@
 # Prefix convention: every trigger starts with ";".
-# Multi-line expansions use force_mode: clipboard so newlines are pasted,
-# never typed as Enter (which would send a chatbot message early).
+# Paste multiline expansions to avoid submitting each line.
 
-# Shared variable: current clipboard text (espanso built-in, no shell spawn).
 clipboard_var: &clipboard_var
   name: clipboard
   type: clipboard
 
 matches:
-  # Wrap the copied test in a solving prompt.
   - trigger: ";test"
     force_mode: clipboard
     vars: [*clipboard_var]
@@ -24,7 +21,6 @@ matches:
       {{clipboard}}
       ```
 
-  # Create tomorrow's ABS workout task from the copied YouTube link.
   - trigger: ";abs"
     force_mode: clipboard
     vars: [*clipboard_var]
@@ -43,7 +39,6 @@ matches:
       Link:
       {{clipboard}}
 
-  # Create tomorrow's Legs workout task from the copied YouTube link.
   - trigger: ";legs"
     force_mode: clipboard
     vars: [*clipboard_var]
@@ -66,6 +61,6 @@ matches:
     replace: 'git commit -m "$|$'
 
   # ;t;name;  ->  <name>\n|\n</name>   (cursor on the middle line)
-  # Typed, not pasted (faster): newlines are sent as Enter.
+  # This trigger types newlines as Enter.
   - regex: ";t;(?P<name>[A-Za-z_][\\w.-]*);"
     replace: "<{{name}}>\n$|$\n</{{name}}>"

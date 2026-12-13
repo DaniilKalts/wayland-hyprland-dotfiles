@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Apps from Flatpak, Snap and npm (packages/*.txt), Whisper for yt-transcript.sh, and Claude Code.
 # shellcheck source=../lib.sh
 source "${BASH_SOURCE[0]%/*}/../lib.sh"
 
-# ── Flatpak ───────────────────────────────────────────────────────────────────
 if has flatpak; then
     sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     mapfile -t wanted < <(list_words "$DOTFILES/packages/flatpak.txt")
@@ -20,7 +18,6 @@ else
     fail "flatpak is missing (it comes from packages/pacman.txt)"
 fi
 
-# ── Snap ──────────────────────────────────────────────────────────────────────
 mapfile -t wanted < <(list_words "$DOTFILES/packages/snap.txt")
 missing=()
 if (( ${#wanted[@]} )); then
@@ -30,7 +27,6 @@ if (( ${#wanted[@]} )); then
         warn "Skipping snaps: systemd is not running here (chroot or container)"
     else
         enable_unit snapd.socket
-        # Classic snaps expect /snap.
         [[ -e /snap ]] || sudo ln -s /var/lib/snapd/snap /snap
         for app in "${wanted[@]}"; do
             snap list "$app" > /dev/null 2>&1 || missing+=("$app")
@@ -47,8 +43,6 @@ if (( ${#wanted[@]} )); then
     fi
 fi
 
-# ── npm ───────────────────────────────────────────────────────────────────────
-# Global packages live in ~/.npm-global (on PATH in .zshrc), so they need no sudo.
 NPM_PREFIX="$HOME/.npm-global"
 if has npm; then
     [[ "$(npm config get prefix)" == "$NPM_PREFIX" ]] || npm config set prefix "$NPM_PREFIX"
@@ -67,10 +61,6 @@ else
     fail "npm is missing (it comes from packages/pacman.txt)"
 fi
 
-# ── Whisper ───────────────────────────────────────────────────────────────────
-# whisper-ctranslate2 transcribes speech for bin/yt-transcript.sh. With an NVIDIA
-# GPU it also gets the CUDA libraries (about 2 GB) and runs on the GPU, many
-# times faster; without one it runs on the CPU.
 if has uv; then
     whisper=(whisper-ctranslate2)
     gpu=0
@@ -80,7 +70,6 @@ if has uv; then
     fi
     receipt="$(uv tool dir 2> /dev/null)/whisper-ctranslate2/uv-receipt.toml"
 
-    # Installed, and with the CUDA libraries if there is a GPU to use them.
     if [[ -f "$receipt" ]] && { (( ! gpu )) || grep -q nvidia-cublas "$receipt"; }; then
         uv tool upgrade whisper-ctranslate2 > /dev/null 2>&1 \
             || fail "Could not upgrade whisper-ctranslate2. Run 'uv tool upgrade whisper-ctranslate2' to see why"
@@ -97,8 +86,6 @@ else
     fail "uv is missing (it comes from packages/pacman.txt)"
 fi
 
-# ── Claude Code ───────────────────────────────────────────────────────────────
-# The native build keeps itself up to date.
 if has claude || [[ -x "$HOME/.local/bin/claude" ]]; then
     ok "Claude Code is installed"
 else

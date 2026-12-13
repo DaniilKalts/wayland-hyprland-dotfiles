@@ -1,21 +1,13 @@
 #!/usr/bin/env bash
-# Set up this Hyprland desktop on a fresh Arch Linux, or bring an existing
-# install back in line with the repository. Every step checks before it changes
-# anything, so it is safe to run again at any time.
-#
-#   ./install.sh           install, or sync with the repository (with upgrades)
-#   ./install.sh doctor    show where the system differs (changes nothing)
 set -Eeuo pipefail
 
 DOTFILES="$(cd "${BASH_SOURCE[0]%/*}" && pwd -P)"
-# Shared by the steps, which run as separate processes: failures and notes for the summary.
 RUN_DIR="$(mktemp -d)"
 export DOTFILES RUN_DIR
 trap 'rm -rf "$RUN_DIR"' EXIT
 # shellcheck source=install/lib.sh
 source "$DOTFILES/install/lib.sh"
 
-# The steps, in the order they run. Each is install/steps/<name>.sh.
 STEPS=(
     "system:Pacman setup and full system upgrade"
     "dotfiles:Home folders, config links and wallpapers"
@@ -60,7 +52,6 @@ header() {
     printf '%s%s%s\n\n' "$C_PURPLE" "$rule" "$C_RESET"
 }
 
-# Print the file's lines once each, in order, as a list.
 print_list() { awk '!seen[$0]++ { print "    - " $0 }' "$1"; }
 
 summary() {
@@ -88,7 +79,6 @@ summary() {
     fi
 }
 
-# ── Arguments ─────────────────────────────────────────────────────────────────
 doctor=0
 case "$*" in
     "") ;;
@@ -97,31 +87,25 @@ case "$*" in
     *) usage >&2; exit 2 ;;
 esac
 
-# ── Checks ────────────────────────────────────────────────────────────────────
 (( EUID != 0 )) || die "Run this as your own user, not root: it uses sudo where needed."
 [[ -f /etc/arch-release ]] || die "This installer is for Arch Linux."
 
-# The report needs no sudo or network, and changes nothing.
 if (( doctor )); then
     bash "$DOTFILES/install/steps/doctor.sh" && exit 0 || exit 1
 fi
 
-# ── Log ───────────────────────────────────────────────────────────────────────
-# Run again inside script(1), which saves everything shown to a log and still
-# gives the run a real terminal: colors, progress bars and the password prompt
-# work as usual (typed input, the password included, is not saved).
 LOG_DIR="$STATE_DIR/logs"
 KEEP_LOGS=10
 if [[ -z "${DOTFILES_LOG:-}" && -t 0 && -t 1 ]] && has script; then
     mkdir -p "$LOG_DIR"
-    logs=("$LOG_DIR"/install-*.log) # oldest first: the names are dates
+    logs=("$LOG_DIR"/install-*.log)
     if (( ${#logs[@]} >= KEEP_LOGS )); then
         rm -f -- "${logs[@]:0:${#logs[@]}-KEEP_LOGS+1}"
     fi
     DOTFILES_LOG="$LOG_DIR/install-$(date +%Y-%m-%d_%H-%M-%S).log"
     export DOTFILES_LOG
     ln -sfn "${DOTFILES_LOG##*/}" "$LOG_DIR/latest.log"
-    rm -rf "$RUN_DIR" # exec skips the EXIT trap; the run inside makes its own
+    rm -rf "$RUN_DIR"
     exec script --quiet --return --flush --command "$(printf '%q' "$DOTFILES/install.sh")" "$DOTFILES_LOG"
 fi
 
@@ -129,19 +113,15 @@ has sudo || die "sudo is required: install it and add your user to the wheel gro
 curl -fsS --max-time 15 -o /dev/null https://archlinux.org \
     || die "No internet connection: connect first (for example with nmtui or iwctl)."
 
-# Links point into the repository, so it has to stay where it is.
 case "$DOTFILES" in
     /tmp/* | */Downloads/* | */downloads/*)
         warn "The links will point into $DOTFILES: keep the repository there, or move it first." ;;
 esac
 
-# ── Start ─────────────────────────────────────────────────────────────────────
 banner
 printf '%sThis Hyprland desktop, installed or brought in sync with the repository.%s\n' "$C_CYAN" "$C_RESET"
 printf '  Repository: %s\n\n' "$(tilde "$DOTFILES")"
 
-# Ask for the password once (Ctrl+C there cancels the run) and keep sudo's
-# ticket fresh until the run ends.
 sudo -v || die "sudo did not accept the password."
 keep_sudo_alive() {
     trap - ERR
@@ -150,14 +130,10 @@ keep_sudo_alive() {
         sleep 50 || break
     done
 }
-# Quiet: bash would report the sleep it is killed in as "Terminated".
 keep_sudo_alive "$$" 2> /dev/null &
 keepalive=$!
 trap 'pkill -P "$keepalive" 2> /dev/null; kill "$keepalive" 2> /dev/null; rm -rf "$RUN_DIR"' EXIT
 
-# One run at a time: two package managers or two stows at once would collide.
-# Only this process holds the lock: steps run with it closed, so a daemon one of
-# them starts (gpg-agent, a tmux server) can't keep it after the run.
 mkdir -p "$STATE_DIR"
 exec {lock}> "$STATE_DIR/install.lock"
 flock -n "$lock" || die "install.sh is already running."
@@ -169,11 +145,8 @@ for entry in "${STEPS[@]}"; do
     name="${entry%%:*}"
     index=$((index + 1))
     header "${index}/${#STEPS[@]}  ${entry#*:}"
-    # Its own process, so errexit stops just this step, whatever happens.
     if ! bash "$DOTFILES/install/steps/$name.sh" {lock}>&-; then
         if [[ "$name" == system ]]; then
-            # Installing packages on a half-upgraded system is a partial upgrade,
-            # which Arch does not support: stop here.
             fail "The system upgrade failed, so nothing else was run. Fix the error above and run again"
             break
         fi

@@ -43,7 +43,6 @@ if [[ "$TERM" == linux ]]; then
 fi
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
-# Skip compaudit's permission check of every completion directory on each start (single-user machine).
 ZSH_DISABLE_COMPFIX=true
 fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
@@ -67,7 +66,6 @@ alias paste='wl-paste'
 alias shutdown='~/.local/bin/update-then.sh poweroff'
 alias restart='~/.local/bin/update-then.sh reboot'
 alias neofetch='fastfetch'
-# Taskfile runner: Arch packages Go Task as go-task, since Taskwarrior owns the name task.
 alias task='go-task'
 alias tools='~/.local/bin/tools.sh'
 alias learn-tools='~/.local/bin/tools.sh --learn'

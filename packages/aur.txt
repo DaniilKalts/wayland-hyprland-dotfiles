@@ -1,13 +1,10 @@
-# Packages from the AUR, built and installed with yay by `./install.sh aur`.
-# Any number of names per line; everything after # is a comment.
-
 # Desktop: Hyprland & Wayland
 espanso-wayland waypaper clipse wayloupe
 
 # Network
 wifitui
 
-# Terminal: herdr (agent multiplexer) and its desktop app
+# Terminal
 herdr-bin herdr-app-bin
 
 # Editors

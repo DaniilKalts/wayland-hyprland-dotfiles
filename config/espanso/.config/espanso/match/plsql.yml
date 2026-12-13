@@ -1,8 +1,3 @@
-# PL/SQL (Oracle) templates for the university labs: ;pl_<construct>.
-# UPPERCASE words are placeholders to replace; lowercase names can stay.
-# if/loop/while/for are fragments for a BEGIN section; the rest are full units.
-# All multi-line, so pasted (force_mode: clipboard) to keep the indentation.
-
 matches:
   - trigger: ";pl_if"
     force_mode: clipboard
@@ -37,7 +32,6 @@ matches:
           DBMS_OUTPUT.PUT_LINE(i);
       END LOOP;
 
-  # Explicit cursor with a parameter: OPEN, FETCH, EXIT WHEN %NOTFOUND, CLOSE.
   - trigger: ";pl_cursor"
     force_mode: clipboard
     replace: |-
@@ -60,7 +54,6 @@ matches:
           CLOSE c_rows;
       END;
 
-  # User-defined, non-predefined (PRAGMA EXCEPTION_INIT) and predefined handlers.
   - trigger: ";pl_exception"
     force_mode: clipboard
     replace: |-
@@ -115,7 +108,6 @@ matches:
           RETURN v_value;
       END;
 
-  # Row trigger for all three DML events; RAISE_APPLICATION_ERROR uses -20000..-20999.
   - trigger: ";pl_trigger"
     force_mode: clipboard
     replace: |-

@@ -2,7 +2,6 @@ local shared = require("modules.shared")
 local visibility = require("modules.visibility")
 local mod = shared.mod
 local bin = "~/.local/bin/"
--- One kitty process serves every window: new terminals open at once and share its memory.
 local terminal = "kitty --single-instance --directory ~"
 local browse = bin .. "open-url.sh "
 
@@ -98,12 +97,11 @@ exec(mod .. " + T", "herdr-app")
 exec(mod .. " + M", terminal .. " btop")
 exec(mod .. " + E", "thunar ~")
 exec(mod .. " + D", "wofi --show drun")
--- Through hypridle, whose lock_cmd never starts a second hyprlock.
+-- Use hypridle to avoid starting a second hyprlock.
 exec(mod .. " + Escape", "loginctl lock-session")
 exec(mod .. " + Q", bin .. "powermenu.sh")
 exec(mod .. " + A", bin .. "aimenu.sh")
 exec(mod .. " + I", bin .. "idemenu.sh")
--- Hide every window on this workspace, or bring them back (also 3-finger swipe down/up).
 hl.bind(mod .. " + V", visibility.toggle)
 exec(mod .. " + SHIFT + S", "waypaper")
 exec(mod .. " + B", "killall -SIGUSR1 waybar")
@@ -124,8 +122,7 @@ exec("ALT + X", browse .. "https://excalidraw.com/")
 exec("ALT + L", browse .. "https://leetcode.com/")
 exec("ALT + Q", browse .. "https://monkeytype.com/")
 
--- Magnifier lens (wayloupe, on a frozen snapshot: live capture loops on Hyprland).
--- Super+= opens it or zooms in, Super+- zooms out, Super+0 (or right-click) closes it.
+-- Live capture loops under Hyprland.
 exec(mod .. " + equal", "wayloupe zoom in 2>/dev/null || wayloupe start --frozen --zoom 2")
 exec(mod .. " + minus", "wayloupe zoom out")
 exec(mod .. " + 0", "wayloupe stop")

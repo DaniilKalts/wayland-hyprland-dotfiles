@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Announce screenshots saved to ~/pictures/screenshots (by screenshot.sh or satty).
 set -euo pipefail
 
 dir="$HOME/pictures/screenshots"

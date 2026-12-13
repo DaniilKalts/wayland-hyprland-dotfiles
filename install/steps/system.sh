@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
-# Pacman setup and a full system upgrade, plus the tools the later steps need.
 # shellcheck source=../lib.sh
 source "${BASH_SOURCE[0]%/*}/../lib.sh"
 
 PACMAN_CONF=/etc/pacman.conf
-# Needed before anything else: building AUR packages, cloning, linking, detecting hardware.
 BOOTSTRAP=(base-devel git stow pciutils)
 
-
-# multilib holds the 32-bit libraries for Wine and the GPU drivers.
 if grep -q '^\[multilib\]' "$PACMAN_CONF"; then
     ok "multilib repository is enabled"
 else
@@ -21,7 +17,6 @@ else
     grep -q '^\[multilib\]' "$PACMAN_CONF" || die "Could not enable [multilib] in $PACMAN_CONF; enable it by hand"
 fi
 
-# Colored output, and several downloads at once.
 for option in Color ParallelDownloads; do
     if grep -q "^#$option" "$PACMAN_CONF" && ! grep -q "^$option" "$PACMAN_CONF"; then
         sudo sed -i "0,/^#$option/ s/^#$option/$option/" "$PACMAN_CONF"
@@ -29,15 +24,12 @@ for option in Color ParallelDownloads; do
     fi
 done
 
-# Arch only supports full upgrades: the databases are never refreshed without one.
-# A new keyring first, so packages signed by new keys verify on an old install.
 info "Refreshing the package databases and keyring"
 sudo pacman -Sy --needed --noconfirm archlinux-keyring
 info "Upgrading the system"
 sudo pacman -Su --needed --noconfirm "${BOOTSTRAP[@]}"
 ok "System is up to date"
 
-# The running kernel's modules disappear when the kernel is upgraded.
 if compgen -G '/usr/lib/modules/*/vmlinuz' > /dev/null && [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
     note "The kernel was upgraded: reboot to run it"
 fi

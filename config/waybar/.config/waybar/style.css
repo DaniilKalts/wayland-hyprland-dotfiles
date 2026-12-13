@@ -64,7 +64,6 @@ window#waybar>box {
 
 #language {
   color: #FF79C6;
-  /* "* { min-width: 0 }" lets GTK squeeze this label to "…" when the bar relayouts. */
   min-width: 50px;
 }
 

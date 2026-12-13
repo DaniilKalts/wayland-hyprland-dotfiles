@@ -1,4 +1,3 @@
-// Bottom status bar (clone of Herdr's workspace-status): machine + agent count only.
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, agents, theme, openOverlay } from "herdr";

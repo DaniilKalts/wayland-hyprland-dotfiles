@@ -1,8 +1,3 @@
-// Keybinds, grouped and in plain words. Opened by ctrl-/ (copy-toast.keys).
-// Reads keys.json through keys(), so it always shows what is really bound.
-// Same action on several keys -> one row; "select 1..9" -> one row.
-// Type to filter, Esc to close.
-
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { keys, props, closeOverlay, theme } from "herdr";
@@ -71,7 +66,6 @@ function describe(k) {
   return ["Other", a.replace(/[._:-]/g, " "), a];
 }
 
-// "ctrl-shift-1".."9" -> "ctrl-shift-1…9"
 function prettyKeys(list, collapsed) {
   if (collapsed) {
     const prefixes = [...new Set(list.map((k) => k.replace(/\d$/, "")))];

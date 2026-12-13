@@ -1,10 +1,3 @@
-// Ctrl-I: find an agent or a tab. Grouped under their space, same look as the
-// sidebar. Every agent (sub-agents too) is its own row, named as the Agents
-// list names it; tabs without an agent get one row each.
-// Search: every word must match; name > program / tab / space > full title.
-// Paths and user@host titles are never searched (they'd match everything).
-// Everything is read live on each render and key press.
-
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, ScrollHandle } from "gpui-base";
 import { agents, panes, spaces, terminals, run, theme, props, closeOverlay, shared, setShared } from "herdr";
@@ -12,7 +5,6 @@ import { agents, panes, spaces, terminals, run, theme, props, closeOverlay, shar
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 const PROJECT_COLORS = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
 
-// Same space colors as the sidebar and picker (shared "space.colors").
 function spaceColors() {
   const ids = new Set(spaces().map((p) => p.id));
   const kept = Object.fromEntries(Object.entries(shared("space.colors") ?? {}).filter(([id]) => ids.has(id)));
@@ -31,7 +23,6 @@ function spaceColor(t, p) {
   return c.startsWith("#") ? c : (MARK[c] ?? t[c]);
 }
 
-// Names exactly as the tab bar and the Agents list show them (mods/tabs, mods/agents).
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 const isPath = (s) => /^[~/]|^[A-Za-z]:\\/.test((s ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
 function telling(l) {
@@ -39,7 +30,6 @@ function telling(l) {
   const prog = l?.program?.name;
   return live && live !== (l?.terminal ?? l?.address) && live !== prog && !isPath(l?.title) && !live.includes("@") && live.toLowerCase() !== l?.program?.key ? live : "";
 }
-// The tab bar's name for a tab (a tab without an agent shows its program).
 function tabLabel(tab, lead) {
   const base = tab.named ? tab.name : lead?.program?.name ?? "Terminal";
   if (!lead?.program?.agent) return base;
@@ -51,9 +41,6 @@ function title(tab, l) {
   return (tab.name === l?.program?.name || !tab.named) && live ? live : tab.name;
 }
 
-// How well `word` matches `text`, as a substring anywhere, ranked:
-// whole > prefix > start of a later word > inside a word; 0 = no match.
-// "her" finds "herdr" first, then "gopher".
 function hit(text, word) {
   if (!text) return 0;
   const at = text.indexOf(word);
@@ -94,10 +81,6 @@ export default class FindTab extends View {
     // Sub-agents without a pane aren't in agents(): they come from terminals().
     const kids = terminals().filter((k) => k.parent && k.state === "live" && !listed.has(k.address));
 
-    // Score one row against its own fields and its space's name. Every word must
-    // hit one or the row is out. fields: [text, weight, shown?]; a hit only in a
-    // hidden field becomes the row's note. `viaSpace` counts words only the space
-    // name matched: rows that needed fewer of those win (see the filter below).
     const score = (fields, spaceName) => {
       let total = 0;
       let note = "";
@@ -159,8 +142,6 @@ export default class FindTab extends View {
       }
       found.push({ w, items });
     }
-    // "python" finds the Python tab, not every tab in a space named "...-python":
-    // only rows that needed the space name least stay. "data" alone still lists the space.
     const least = Math.min(...found.flatMap((g) => g.items.map((x) => x.viaSpace)));
     const groups = [];
     for (const g of found) {
@@ -194,13 +175,11 @@ export default class FindTab extends View {
     if (r.agent) run("agent.focus", { terminal: r.agent.address });
   }
 
-  // The program's icon, as in the tab bar and sidebar.
   icon(t, p) {
     if (!p?.icon) return svg("mods/workspace-chrome/terminal.svg").size(14).flex_none().text_color(t.dim);
     return p.tint ? svg(p.icon).size(14).flex_none().text_color(t.muted) : image(p.icon).w(14).h(14).flex_none();
   }
 
-  // The sidebar's status marks: spinner, "Needs you", done dot, idle ring.
   status(t, st) {
     if (st === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
     if (st === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
@@ -213,7 +192,6 @@ export default class FindTab extends View {
     const t = theme();
     const rows = this.rows();
     const picks = rows.filter((r) => r.kind === "pick");
-    // Opens on where you are; typing selects the best match.
     if (this.at === null) this.at = Math.max(0, picks.findIndex((r) => r.here));
     this.at = Math.max(0, Math.min(this.at, picks.length - 1));
     const sel = picks[this.at];
@@ -243,7 +221,6 @@ export default class FindTab extends View {
     const selIndex = rows.indexOf(sel);
     if (selIndex >= 0) this.scroll.scroll_to_item(selIndex);
 
-    // The whole window: a dark backdrop (click it to close) with the card near the top.
     return v_flex().id("find-backdrop").track_focus(this.handle)
       .size_full().items_center().pt(90).bg("#00000080")
       .on_click(() => this.close())

@@ -1,14 +1,5 @@
-// ============================================================================
-// CURSOR KEYBINDINGS
-// ============================================================================
-// This file contains custom keybindings organized by category.
-// Keybindings are grouped logically for easy maintenance.
-// ============================================================================
-
 [
-  // ============================================================================
   // UNBINDS - Remove default keybindings
-  // ============================================================================
   {
     "key": "ctrl+b",
     "command": "-workbench.action.toggleSidebarVisibility"
@@ -52,60 +43,43 @@
     "when": "terminalEditorFocus && terminalFocus && terminalHasBeenCreated || terminalEditorFocus && terminalFocus && terminalProcessSupported"
   },
 
-  // ============================================================================
   // VIM NAVIGATION BINDINGS (hjl)
-  // ============================================================================
-  // These work everywhere: editor, terminal, vim mode
-  // Ctrl+H: Toggle sidebar (left)
   {
     "key": "ctrl+h",
     "command": "workbench.action.toggleSidebarVisibility"
   },
-  // Ctrl+J: Toggle panel/terminal (down)
   {
     "key": "ctrl+j",
     "command": "workbench.action.togglePanel"
   },
-  // Ctrl+L: Open Cursor AI agent (right)
   {
     "key": "ctrl+l",
     "command": "composerMode.agent"
   },
 
-  // ============================================================================
   // CURSOR AI BINDINGS
-  // ============================================================================
-  // Ctrl+I: Open Cursor AI agent (alternative)
   {
     "key": "ctrl+i",
     "command": "composerMode.agent"
   },
-  // Ctrl+Shift+S: Open AI settings
   {
     "key": "ctrl+shift+s",
     "command": "aiSettings.action.open",
     "when": "!isSettingsPaneOpen"
   },
 
-  // ============================================================================
   // EDITOR BINDINGS
-  // ============================================================================
-  // Ctrl+W: Close active editor tab
   {
     "key": "ctrl+w",
     "command": "workbench.action.closeActiveEditor",
     "when": "editorTextFocus"
   },
-  // Ctrl+F: Quick open file (replaces Ctrl+P)
   {
     "key": "ctrl+f",
     "command": "workbench.action.quickOpen"
   },
 
-  // ============================================================================
   // TERMINAL BINDINGS
-  // ============================================================================
-  // Ctrl+Shift+W: Kill terminal editor
   {
     "key": "ctrl+shift+w",
     "command": "workbench.action.terminal.killEditor",
