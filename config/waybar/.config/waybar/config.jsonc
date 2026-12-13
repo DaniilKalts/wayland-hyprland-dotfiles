@@ -88,7 +88,7 @@
     "tooltip-format-connected": "{controller_alias}: {num_connections} connected\n\n{device_enumerate}",
     "tooltip-format-enumerate-connected": "{device_alias}",
     "tooltip-format-enumerate-connected-battery": "{device_alias}  {device_battery_percentage}%",
-    "on-click": "kitty -e bluetui"
+    "on-click": "kitty --single-instance -e bluetui"
   },
   "network": {
     "format-wifi": " {essid}",
@@ -97,7 +97,7 @@
     "tooltip-format-wifi": "Signal: {signalStrength}%\nSpeed: {bandwidthDownBits} ↓ {bandwidthUpBits} ↑",
     "tooltip-format-ethernet": "Network: {ifname}\nSpeed: {bandwidthDownBits} ↓ {bandwidthUpBits} ↑",
     "tooltip-format-disconnected": "No network connection",
-    "on-click": "kitty -e wifitui",
+    "on-click": "kitty --single-instance -e wifitui",
     "interval": 5
   },
   "battery": {
@@ -131,10 +131,10 @@
       "dnd-inhibited-none": ""
     },
     "return-type": "json",
+    // The script keeps running and prints a line whenever dunst's state changes (no polling).
     "exec": "~/.local/bin/dunst-notification.sh",
-    "on-click": "dunstctl set-paused toggle; pkill -RTMIN+8 waybar",
-    "signal": 8,
-    "interval": 3
+    "restart-interval": 5,
+    "on-click": "dunstctl set-paused toggle"
   },
   "custom/power": {
     "tooltip": false,

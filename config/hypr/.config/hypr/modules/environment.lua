@@ -11,6 +11,10 @@ local variables = {
     XDG_SESSION_TYPE = "wayland",
     XDG_SESSION_DESKTOP = "Hyprland",
     ELECTRON_OZONE_PLATFORM_HINT = "auto",
+    -- No screen reader here: GTK 3 and 4 apps skip connecting to the accessibility bus,
+    -- so they start faster (wofi menus included).
+    NO_AT_BRIDGE = "1",
+    GTK_A11Y = "none",
 }
 
 for name, value in pairs(variables) do

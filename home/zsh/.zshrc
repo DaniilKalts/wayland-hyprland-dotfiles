@@ -43,6 +43,8 @@ if [[ "$TERM" == linux ]]; then
 fi
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
+# Skip compaudit's permission check of every completion directory on each start (single-user machine).
+ZSH_DISABLE_COMPFIX=true
 fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
 plugins=(

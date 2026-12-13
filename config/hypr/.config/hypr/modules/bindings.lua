@@ -2,7 +2,8 @@ local shared = require("modules.shared")
 local visibility = require("modules.visibility")
 local mod = shared.mod
 local bin = "~/.local/bin/"
-local terminal = "kitty --directory ~"
+-- One kitty process serves every window: new terminals open at once and share its memory.
+local terminal = "kitty --single-instance --directory ~"
 local browse = bin .. "open-url.sh "
 
 local function exec(keys, command, options)

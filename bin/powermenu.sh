@@ -24,7 +24,7 @@ choice="$(menu "Power Menu" \
 
 case "$choice" in
     *Lock) loginctl lock-session ;;
-    *Logout) if confirm Logout; then hyprctl dispatch exit; fi ;;
+    *Logout) if confirm Logout; then hyprctl dispatch 'hl.dsp.exit()'; fi ;;
     # hypridle locks the screen before sleep (before_sleep_cmd).
     *Suspend) if confirm Suspend; then systemctl suspend; fi ;;
     *Reboot) if confirm Reboot; then systemctl reboot; fi ;;
