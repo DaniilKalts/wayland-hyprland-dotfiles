@@ -1,0 +1,77 @@
+# Packages from the official Arch repositories, installed by `./install.sh packages`.
+# Any number of names per line; everything after # is a comment.
+# GPU drivers, CPU microcode and kernel headers are not listed here: install/lib.sh
+# (hardware_packages) picks them for the machine it runs on.
+# AUR packages go in aur.txt.
+
+# Base
+base-devel git stow pciutils man-db less openssh
+
+# Desktop: Hyprland & Wayland
+hyprland hyprlock hypridle hyprpicker
+waybar dunst swaybg wofi wl-clipboard wl-clip-persist libnotify
+polkit-gnome gnome-keyring xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+dconf gsettings-desktop-schemas
+xdg-user-dirs xdg-utils qt5-wayland qt6-wayland qt6ct
+
+# Audio
+pipewire pipewire-pulse pipewire-alsa pipewire-jack wireplumber
+pavucontrol playerctl alsa-utils
+
+# Network & Bluetooth
+networkmanager bluez bluez-utils blueman bluetui nmap nload
+
+# Terminal & Shell
+kitty zsh tmux
+
+# Editors (Neovim itself is a pinned release: see bin/install-neovim.sh)
+vim nano
+
+# CLI Tools
+ripgrep fd fzf bat eza zoxide jq trash-cli psmisc
+tldr rsync tree unzip zip 7zip wget curl
+chafa glow tokei go-task yt-dlp
+
+# Git
+git-delta github-cli git-filter-repo tig
+
+# Development: languages & build tools (also used by Neovim's Mason)
+nodejs npm pnpm python python-pip uv go rustup jdk-openjdk
+tree-sitter-cli cmake opencode shellcheck stylua
+
+# Containers
+docker docker-compose docker-buildx lazydocker dive kubectl
+
+# Databases
+postgresql dbeaver
+
+# Virtualization
+qemu-full libvirt virt-manager edk2-ovmf swtpm dnsmasq wine winetricks
+
+# System Monitoring & Hardware
+btop htop fastfetch inxi ncdu dust lsof acpi brightnessctl gparted openrgb
+
+# Pacman Maintenance
+reflector pacman-contrib flatpak
+
+# File Management
+thunar gvfs tumbler yazi ffmpegthumbnailer poppler resvg
+
+# Screenshots & Images
+grim slurp satty imagemagick silicon flameshot gpick viewnior feh
+
+# Media
+obs-studio vlc cava
+
+# Browsers & Internet
+firefox-developer-edition torbrowser-launcher tor qbittorrent
+
+# Apps
+telegram-desktop obsidian libreoffice-still zathura zathura-pdf-mupdf
+
+# Fun
+cmatrix cowsay figlet lolcat toilet sl
+
+# Fonts & Icons
+ttf-jetbrains-mono ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono
+noto-fonts noto-fonts-emoji otf-font-awesome papirus-icon-theme

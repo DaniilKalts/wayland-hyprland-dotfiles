@@ -1,3 +1,4 @@
+-- GTK theme, icons and cursor are stored in dconf by install.sh (theme step), not set here.
 local commands = {
     "~/.local/bin/waybar-restart.sh",
     "dunst",
@@ -7,10 +8,6 @@ local commands = {
     "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1",
     "wl-clip-persist --clipboard regular",
     "clipse -listen",
-    "gsettings set org.gnome.desktop.interface gtk-theme 'Dracula'",
-    "gsettings set org.gnome.desktop.interface icon-theme 'Dracula'",
-    "gsettings set org.gnome.desktop.interface cursor-theme 'Dracula-cursors'",
-    "gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'",
 }
 
 hl.on("hyprland.start", function()

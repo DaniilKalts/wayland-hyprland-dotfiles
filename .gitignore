@@ -1,1 +1,6 @@
+# Configs are linked file by file, so apps write their own files into real
+# directories under ~ and never here. These are left over from older installs
+# that linked whole directories into the repository.
 config/yazi/.config/yazi/flavors/
+config/herdr-app/.config/herdr-app/mods/*/gpui-kit.d.ts
+config/herdr-app/.config/herdr-app/mods/*/jsconfig.json

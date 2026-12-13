@@ -1,0 +1,12 @@
+# Snaps, installed by `./install.sh apps` (snapd itself comes from the AUR).
+# Any number of names per line; everything after # is a comment.
+# Each is installed with --classic when it needs it.
+
+# Editors
+goland
+
+# Git
+gitkraken
+
+# Databases
+pgadmin4

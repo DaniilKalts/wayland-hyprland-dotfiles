@@ -4,8 +4,8 @@
 #   the GPU; else YouTube auto-captions. -c forces captions (fastest), -w forces Whisper.
 #   Warnings (possible gaps, repetition loops) go to stderr with the progress messages.
 #   Examples: yt-transcript.sh URL > talk.md;  yt-transcript.sh URL | wl-copy
-# Needs: yt-dlp, jq, python3; for Whisper: whisper-ctranslate2, installed with
-#   uv tool install whisper-ctranslate2 --with nvidia-cublas-cu12 --with 'nvidia-cudnn-cu12>=9,<10'
+# Needs: yt-dlp, jq, python3; for Whisper: whisper-ctranslate2. All come from ./install.sh
+#   (packages, apps), which adds the CUDA libraries for the GPU when there is an NVIDIA one.
 # Settings below were chosen by benchmarking against human subtitles (en + ru).
 set -euo pipefail
 

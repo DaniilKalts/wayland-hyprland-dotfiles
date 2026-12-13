@@ -1,0 +1,3 @@
+# Flatpak apps from Flathub, installed by `./install.sh apps`.
+# Application IDs (for example com.github.wwmm.easyeffects), any number per line;
+# everything after # is a comment.

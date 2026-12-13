@@ -1,0 +1,5 @@
+# Global npm packages, installed into ~/.npm-global by `./install.sh apps`.
+# Any number of names per line; everything after # is a comment.
+
+# AI coding agents (Claude Code uses its own installer: see install/steps/apps.sh)
+@openai/codex @google/gemini-cli

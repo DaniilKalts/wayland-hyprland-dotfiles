@@ -101,8 +101,78 @@ Yazi has no built-in key that acts differently on directories and files, so `ent
 
 ## 🛠️ Installation
 
-Run the installer from the root of the repository. It links the configs and `bin/` scripts into place with Stow, so edits in the repository apply immediately.
+On a fresh Arch Linux (from `archinstall` or by hand) with a user in the `wheel` group and a network connection, log in on the console and run:
 
 ```
+sudo pacman -S --needed git
+git clone https://github.com/DaniilKalts/wayland-hyprland-dotfiles.git ~/projects/dotfiles/wayland-hyprland
+cd ~/projects/dotfiles/wayland-hyprland
 ./install.sh
 ```
+
+It asks for your password once, then runs unattended. When it finishes, reboot, log in and run `start-hyprland`.
+
+Keep the repository where you cloned it: the configs in `~` are links into it, so an edit in the repository applies at once.
+
+### Keeping the system in sync
+
+`install.sh` is also the sync command. Every step checks before it changes anything, so running it again is always safe, and steps that are already done go by quickly. A problem in one step is recorded and the other steps still run; the summary at the end lists what failed, with the command to fix it, and what to do next (log out, reboot).
+
+```
+./install.sh                  everything, with upgrades (system, AUR, Flatpak, npm, plugins)
+./install.sh -n               everything, but install only what is missing: no upgrades
+./install.sh -n dotfiles      relink configs after adding or removing files in the repository
+./install.sh packages aur     install what was added to packages/*.txt
+./install.sh doctor           report where the system differs from the repository (changes nothing)
+./install.sh --help           all steps and options
+```
+
+`doctor` lists packages that are in the lists but not installed, packages installed but in no list (add them, or they won't come back on a reinstall), config files that are not linked, and uncommitted changes in the repository.
+
+### Steps
+
+| Step | What it does |
+| --- | --- |
+| `system` | Enables multilib, colored output and parallel downloads in pacman, refreshes the keyring and upgrades the system. If it fails, the run stops there: installing on a half-upgraded system is a partial upgrade. |
+| `dotfiles` | Creates the home folders, links `config/` and `home/` into `~` and `bin/` into `~/.local/bin`, copies the wallpapers. |
+| `packages` | Installs `packages/pacman.txt`, plus the GPU drivers, CPU microcode and kernel headers detected for this machine. |
+| `aur` | Builds `yay` if needed, installs `packages/aur.txt` and upgrades AUR packages. |
+| `apps` | Flatpak (`packages/flatpak.txt`), Snap (`packages/snap.txt`), global npm packages (`packages/npm.txt`), Whisper for `yt-transcript.sh` (with CUDA on an NVIDIA GPU) and Claude Code. |
+| `shell` | Oh My Zsh, Powerlevel10k and the zsh plugins; zsh as the login shell. |
+| `services` | NetworkManager, Bluetooth, Docker, libvirt, PostgreSQL (its database cluster is created once), weekly mirror, package-cache and SSD-trim timers; the `docker` and `libvirt` groups. |
+| `neovim` | The pinned Neovim release and its plugins at the commits in `lazy-lock.json`. |
+| `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service). |
+| `theme` | Dracula GTK theme, icons and cursor, and Dracula for VS Code, Telegram and LibreOffice. |
+
+### Layout
+
+```
+install.sh            the entry point: options, step order, summary
+install/lib.sh        helpers shared by the steps
+install/steps/        one file per step, each safe to run again
+packages/             what gets installed: pacman.txt, aur.txt, flatpak.txt, snap.txt, npm.txt
+config/<app>/         configs, linked into ~ (they live under .config/)
+home/<app>/           dotfiles that live directly in ~ (.zshrc, .tmux.conf, .gitconfig)
+bin/                  scripts, linked into ~/.local/bin
+wallpapers/           copied to ~/pictures/wallpapers
+```
+
+To add a package, put its name in the matching `packages/*.txt` and run `./install.sh -n packages aur`. To add a config, create `config/<app>/.config/<app>/...` and run `./install.sh -n dotfiles`.
+
+### How configs are linked
+
+[Stow](https://www.gnu.org/software/stow/manual/stow.html) links every file on its own (`--no-folding`): directories under `~` stay real, so files that apps write next to their config (clipboard history, logs, caches) never end up in the repository. Anything already in the way of a link is moved to `~/.local/state/dotfiles/backups/<date>/`, never deleted; an identical copy is just replaced. Links to files that were removed from the repository are cleaned up on the next run.
+
+### Notes
+
+- **Drivers** are picked from the hardware: NVIDIA (open kernel modules, Turing or newer), AMD and Intel GPUs, AMD or Intel microcode, and headers for every installed kernel.
+- **Docker and libvirt** start on first use, through their sockets, rather than at boot: `docker.service` waits for the network to come online, which held up boot by about 6 seconds. Containers with a restart policy start when Docker does.
+- **Git identity** goes in `~/.gitconfig.local`, which `.gitconfig` includes and the repository doesn't hold:
+  `git config --file ~/.gitconfig.local user.name "Your Name"` and the same for `user.email`.
+- **Dracula for the browser and a few apps** has to be installed by hand:
+
+  | Where | Link |
+  | --- | --- |
+  | ChatGPT, Gemini, GitHub, GitLab | https://draculatheme.com/chatgpt, [/gemini](https://draculatheme.com/gemini), [/github](https://draculatheme.com/github), [/gitlab](https://draculatheme.com/gitlab) |
+  | LeetCode, YouTube, Stack Overflow, Monkeytype | https://draculatheme.com/leetcode, [/youtube](https://draculatheme.com/youtube), [/stackoverflow](https://draculatheme.com/stackoverflow), [/monkeytype](https://draculatheme.com/monkeytype) |
+  | Firefox, Cursor, Obsidian | https://draculatheme.com/firefox, [/cursor](https://draculatheme.com/cursor), [/obsidian](https://draculatheme.com/obsidian) |
