@@ -63,6 +63,23 @@ link_folder() {
     ln -sr -- "$src" "$dst"
 }
 
+seed_file() {
+    local target="$1" rel="$2" src="$3"
+    local dst="$target/$rel"
+
+    clear_parents "$target" "$rel"
+    if links_into_repo "$dst"; then
+        rm -f -- "$dst"
+    elif [[ -e "$dst" ]]; then
+        return 1
+    elif [[ -L "$dst" ]]; then
+        backup "$dst"
+    fi
+    mkdir -p -- "${dst%/*}"
+    cp -- "$src" "$dst"
+    info "Copied $(tilde "$dst"); from now on the app keeps it up to date"
+}
+
 ignore_pattern() { perl -e 'print "^", quotemeta $ARGV[0]' -- "$1"; }
 
 link_package() {
@@ -81,6 +98,8 @@ link_package() {
                 fi
                 linked+=("$target/$rel")
                 ignore+=("--ignore=$(ignore_pattern "$rel")") ;;
+            C)  if seed_file "$target" "$rel" "$pkg/$rel"; then relinked=1; fi
+                ignore+=("--ignore=$(ignore_pattern "$rel")") ;;
             S)  ignore+=("--ignore=$(ignore_pattern "$rel")") ;;
         esac
     done < <(link_plan "$pkg")
@@ -95,7 +114,7 @@ link_package() {
                   /^LINK: / { if (/\(reverts previous action\)$/) delete gone[$2]; else n++ }
                   END { for (path in gone) n++; print n + 0 }' <<< "$output")"
     if (( count > 0 || relinked )); then changed+=("$name"); fi
-    if (( relinked )) && [[ "$name" == herdr-app ]]; then
+    if (( relinked )) && [[ "$name" == herdr-app ]] && pgrep -u "$USER" -x herdr-app > /dev/null; then
         note "Restart Herdr so it loads the mods from their linked folders"
     fi
 }

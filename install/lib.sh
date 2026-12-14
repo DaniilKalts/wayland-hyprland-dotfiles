@@ -78,6 +78,17 @@ wanted_aur_packages() { list_words "$DOTFILES/packages/aur.txt"; }
 
 not_installed() { comm -23 <(sort -u) <(pacman -Qq | sort -u); }
 
+# AUR packages still built for an older Python. When Arch moves to a new Python,
+# the repositories are rebuilt for it but AUR packages are not, and fail to import.
+stale_python_packages() {
+    local current dir
+    current="$(python3 -c 'import sys; print("python%d.%d" % sys.version_info[:2])' 2> /dev/null)" || return 0
+    for dir in /usr/lib/python3.*/; do
+        dir="${dir%/}"
+        [[ "${dir##*/}" == "$current" ]] || pacman -Qoq "$dir" 2> /dev/null || true
+    done | sort -u | comm -12 - <(pacman -Qqm | sort -u)
+}
+
 YAY_FLAGS=(--noconfirm --answerclean None --answerdiff None --removemake)
 
 install_missing() {
@@ -173,15 +184,21 @@ links_into_repo() { [[ -L "$1" && "$(realpath -m -- "$1")" == "$DOTFILES"/* ]]; 
 
 folder_linked() { [[ -L "$1" && "$(realpath -m -- "$1")" == "$(realpath -- "$2")" ]]; }
 
+# How a config package reaches ~ (see "How configs are linked" in README.md):
+# every file is linked on its own, except these folders, linked whole,
 WHOLE_FOLDERS=(".config/herdr-app/mods/*/")
+# and these files, which their app rewrites as it runs: copied once, then the app's.
+SEEDED_FILES=(".config/waypaper/config.ini")
 
+# Prints one NUL-terminated record per path of a package: F<file> to link,
+# D<folder> to link whole, C<file> to copy once, S<file> to skip (git ignores it).
 link_plan() {
     local pkg="${1%/}" glob dir rel folder
     local -a folders=() files=()
-    local -A ignored=()
+    local -A ignored=() seeded=()
+    for rel in "${SEEDED_FILES[@]}"; do seeded[$rel]=1; done
 
     for glob in "${WHOLE_FOLDERS[@]}"; do
-
         for dir in "$pkg"/$glob; do
             dir="${dir%/}"
             folders+=("${dir#"$pkg"/}")
@@ -204,7 +221,13 @@ link_plan() {
         done < <(cd "$pkg" && printf '%s\0' "${files[@]}" | git check-ignore -z --stdin || true)
     fi
     for rel in "${files[@]}"; do
-        if [[ -n "${ignored[$rel]:-}" ]]; then printf 'S%s\0' "$rel"; else printf 'F%s\0' "$rel"; fi
+        if [[ -n "${ignored[$rel]:-}" ]]; then
+            printf 'S%s\0' "$rel"
+        elif [[ -n "${seeded[$rel]:-}" ]]; then
+            printf 'C%s\0' "$rel"
+        else
+            printf 'F%s\0' "$rel"
+        fi
     done
 }
 

@@ -121,9 +121,12 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 ```
 ./install.sh           install, or sync with the repository
 ./install.sh doctor    show where the system differs from the repository (changes nothing)
+./install.sh check     lint the repository itself; run it before you commit (changes nothing)
 ```
 
-`doctor` lists packages that are in the lists but not installed, packages installed but in no list (add them, or they won't come back on a reinstall), config files that are not linked, errors Herdr reports for its mods, and uncommitted changes in the repository.
+`doctor` lists packages that are in the lists but not installed, packages installed but in no list (add them, or they won't come back on a reinstall), AUR packages still built for an older Python (they stop starting after Arch moves to a new Python; `install.sh` rebuilds them), config files that are not linked, errors Herdr reports for its mods, and uncommitted changes in the repository.
+
+`check` runs shellcheck on every script, has Hyprland load its config (`Hyprland --verify-config`), parses every Lua, JSON and TOML file, checks the Neovim formatting with StyLua, and checks that no package is listed twice or in the wrong list.
 
 ### Steps
 
@@ -132,7 +135,7 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 | `system` | Enables multilib, colored output and parallel downloads in pacman, refreshes the keyring and upgrades the system. If it fails, the run stops there: installing on a half-upgraded system is a partial upgrade. |
 | `dotfiles` | Creates the home folders, links `config/` and `home/` into `~` and `bin/` into `~/.local/bin`, copies the wallpapers. |
 | `packages` | Installs `packages/pacman.txt`, plus the GPU drivers, CPU microcode and kernel headers detected for this machine. |
-| `aur` | Builds `yay` if needed, installs `packages/aur.txt` and upgrades AUR packages. |
+| `aur` | Builds `yay` if needed, installs `packages/aur.txt`, rebuilds AUR packages left on an older Python, and upgrades AUR packages. |
 | `apps` | Flatpak (`packages/flatpak.txt`), Snap (`packages/snap.txt`), global npm packages (`packages/npm.txt`), Whisper for `yt-transcript.sh` (with CUDA on an NVIDIA GPU) and Claude Code. |
 | `shell` | Oh My Zsh, Powerlevel10k and the zsh plugins; zsh as the login shell. |
 | `services` | NetworkManager, Bluetooth, Docker, libvirt, PostgreSQL (its database cluster is created once), weekly mirror, package-cache and SSD-trim timers; the `docker` and `libvirt` groups. |
@@ -146,6 +149,8 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 install.sh            the entry point: options, step order, summary
 install/lib.sh        helpers shared by the steps
 install/steps/        one file per step, each safe to run again
+install/doctor.sh     ./install.sh doctor
+install/check.sh      ./install.sh check
 install/libreoffice-settings.py   LibreOffice options the theme step sets
 packages/             what gets installed: pacman.txt, aur.txt, flatpak.txt, snap.txt, npm.txt
 config/<app>/         configs, linked into ~ (they live under .config/)
@@ -154,15 +159,36 @@ bin/                  scripts, linked into ~/.local/bin
 wallpapers/           copied to ~/pictures/wallpapers
 ```
 
-To add a package, put its name in the matching `packages/*.txt`; to add a config, create `config/<app>/.config/<app>/...`. Then run `./install.sh`.
+### Adding something new
+
+The repository only knows what is written in it, so after you install an app, record it, or it won't come back on the next machine:
+
+| You installed it with | Add its name to |
+| --- | --- |
+| `sudo pacman -S foo` | `packages/pacman.txt` |
+| `yay -S foo` (AUR) | `packages/aur.txt` |
+| `flatpak install flathub org.foo.Foo` | `packages/flatpak.txt` (the app ID) |
+| `sudo snap install foo` | `packages/snap.txt` |
+| `npm install -g foo` | `packages/npm.txt` |
+
+To keep its config too, move it into the repository and let the installer link it back:
+
+```
+mkdir -p config/foo/.config
+mv ~/.config/foo config/foo/.config/      # a dotfile right in ~ goes in home/foo/ instead
+./install.sh
+```
+
+Then run `./install.sh check` (it tells you if a name is in the wrong list) and commit; leave out caches or logs the app keeps next to its config. Forgot to record something? `./install.sh doctor` lists every package that is installed but in no list. Removing a name from a list does not uninstall it: remove the package with `sudo pacman -Rns foo` (or `yay -Rns`) as well.
 
 ### How configs are linked
 
 [Stow](https://www.gnu.org/software/stow/manual/stow.html) links every file on its own (`--no-folding`): directories under `~` stay real, so files that apps write next to their config (clipboard history, logs, caches) never end up in the repository. Anything already in the way of a link is moved to `~/.local/state/dotfiles/backups/<date>/`, never deleted; an identical copy is just replaced. Links to files that were removed from the repository are cleaned up on the next run.
 
-Two exceptions:
+Three exceptions:
 
 - **Herdr mods are linked as whole folders** (`~/.config/herdr-app/mods/<mod>` → the mod's folder here). Herdr runs a mod only from inside its own folder: through per-file links, `import "./x.js"` resolves into the repository and is refused, and Herdr watches the folder in `~` for changes, so edits made here would go unnoticed. Linked whole, a mod can have as many files as it needs; imports from another mod's folder are still refused. Herdr writes its type stubs (`gpui-kit.d.ts`, `jsconfig.json`) into the folder; git ignores them. To list more such folders, add them to `WHOLE_FOLDERS` in `install/lib.sh`.
+- **Files an app rewrites as it runs are copied once instead** (`SEEDED_FILES` in `install/lib.sh`). Waypaper saves every wallpaper you pick into its `config.ini`, so a link would put your latest choice, and paths with your user name in them, into the repository. The copy in `~` belongs to Waypaper from then on: an edit to the repository's copy reaches a new install, not this one (delete `~/.config/waypaper/config.ini` and run `./install.sh` to start over from it).
 - **Files git ignores are not linked.** Apps generated them in the repository (for example a Yazi flavor downloaded by `ya pkg`); the app keeps its own copy in `~`.
 
 ### Notes

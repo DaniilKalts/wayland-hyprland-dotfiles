@@ -197,26 +197,15 @@ yazi-widget() {
 }
 zle -N yazi-widget
 
-clipse-widget() {
+# Runs the TUI the widget is named after: clipse-widget runs clipse.
+tui-widget() {
   zle -I
-  clipse </dev/tty
+  ${WIDGET%-widget} </dev/tty
   zle reset-prompt
 }
-zle -N clipse-widget
-
-wifitui-widget() {
-  zle -I
-  wifitui </dev/tty
-  zle reset-prompt
-}
-zle -N wifitui-widget
-
-bluetui-widget() {
-  zle -I
-  bluetui </dev/tty
-  zle reset-prompt
-}
-zle -N bluetui-widget
+zle -N clipse-widget tui-widget
+zle -N wifitui-widget tui-widget
+zle -N bluetui-widget tui-widget
 
 bindkey -v
 bindkey -M viins 'jk' enter-vi-normal-mode
@@ -231,6 +220,7 @@ bindkey -M viins 'jk' enter-vi-normal-mode
     bindkey -M $keymap '^P' fzf_preview
     bindkey -M $keymap '^G' rg_fzf_preview
     bindkey -M $keymap '^E' yazi-widget
+    bindkey -M $keymap '^X^E' edit-command-line
     bindkey -M $keymap '^[[101;6u' yazi-widget
     bindkey -M $keymap '^[[99;6u' clipse-widget
     bindkey -M $keymap '^[[119;6u' wifitui-widget

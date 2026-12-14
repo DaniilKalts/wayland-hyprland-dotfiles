@@ -3,7 +3,7 @@
 #   --learn  only the tools worth learning
 
 PURPLE='\033[38;2;189;147;249m' PINK='\033[38;2;255;121;198m'
-GREEN='\033[38;2;80;250;123m'   CYAN='\033[38;2;139;233;253m'
+GREEN='\033[38;2;80;250;123m'
 COMMENT='\033[38;2;98;114;164m' BOLD='\033[1m' NC='\033[0m'
 
 # Group|command|description|instead of|learn
@@ -124,8 +124,8 @@ for entry in "${TOOLS[@]}"; do
 done
 
 print_tool() {
-    local cmd="$1" desc="$2" instead="$3"
-    local line="    ${GREEN}$(printf '%-11s' "$cmd")${NC} ${desc}"
+    local cmd="$1" desc="$2" instead="$3" line
+    line="    ${GREEN}$(printf '%-11s' "$cmd")${NC} ${desc}"
     [[ -n "$instead" ]] && line+=" ${COMMENT}← instead of ${instead}${NC}"
     echo -e "$line"
 }

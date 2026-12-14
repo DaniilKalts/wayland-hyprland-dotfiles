@@ -90,5 +90,9 @@ if has claude || [[ -x "$HOME/.local/bin/claude" ]]; then
     ok "Claude Code is installed"
 else
     info "Installing Claude Code"
-    curl -fsSL https://claude.ai/install.sh | bash || fail "Claude Code install failed. Run: curl -fsSL https://claude.ai/install.sh | bash"
+    if curl -fsSL https://claude.ai/install.sh | bash; then
+        ok "Installed Claude Code"
+    else
+        fail "Claude Code install failed. Run: curl -fsSL https://claude.ai/install.sh | bash"
+    fi
 fi

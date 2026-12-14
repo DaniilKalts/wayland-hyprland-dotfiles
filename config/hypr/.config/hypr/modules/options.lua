@@ -1,4 +1,4 @@
-local shared = require("modules.shared")
+local theme = require("modules.theme")
 
 hl.config({
     general = {
@@ -6,8 +6,8 @@ hl.config({
         gaps_out = 14,
         border_size = 3,
         col = {
-            active_border = shared.colors.active_border,
-            inactive_border = shared.colors.inactive_border,
+            active_border = theme.border.active,
+            inactive_border = theme.border.inactive,
         },
         layout = "dwindle",
         resize_on_border = true,

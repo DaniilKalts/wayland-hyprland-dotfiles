@@ -1,7 +1,7 @@
 // Herdr rejects imports that resolve outside the mod directory.
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { props, closeOverlay, run, theme, checking, exec, window } from "herdr";
+import { props, closeOverlay, run, theme, checking, exec, window, appHome } from "herdr";
 
 const DOT = { error: "blocked", warning: "working", success: "done", info: "accent" };
 
@@ -41,10 +41,9 @@ class Toast extends View {
   }
 }
 
-const ROOT = "/home/gopher/.config/herdr-app/";
 const AGENTS = ["claude", "codex", "gemini", "cursor", "copilot", "amp", "opencode", "crush", "droid"];
 function iconFor(n) {
-  const abs = (p) => (p.startsWith("/") ? p : ROOT + p);
+  const abs = (p) => (p.startsWith("/") ? p : `${appHome()}/${p}`);
   if (n.icon) return abs(n.icon);
   const text = `${n.title ?? ""} ${n.body ?? ""}`.toLowerCase();
   const hit = AGENTS.find((a) => new RegExp(`\\b${a}\\b`).test(text));

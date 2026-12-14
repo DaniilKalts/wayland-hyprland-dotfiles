@@ -134,10 +134,10 @@
           }
         },
         {
-          "id": "copy-toast",
+          "id": "commands",
           "type": "block",
           "content": {
-            "mod": "copy-toast"
+            "mod": "commands"
           },
           "size": {
             "px": 1

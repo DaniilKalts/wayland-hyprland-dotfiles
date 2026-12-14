@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 menu() {
     local prompt="$1"
     shift

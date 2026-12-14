@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# shellcheck source=../lib.sh
-source "${BASH_SOURCE[0]%/*}/../lib.sh"
+# shellcheck source=lib.sh
+source "${BASH_SOURCE[0]%/*}/lib.sh"
 
 problems=0
 
@@ -32,14 +32,21 @@ mapfile -t unlisted < <(comm -23 <(pacman -Qqe | sort -u) \
     | grep -vxE 'base|linux(-lts|-zen|-hardened)?(-headers)?|linux-firmware(-.*)?|sudo|grub|efibootmgr|os-prober|(amd|intel)-ucode|yay(-bin|-git)?|.*-debug' || true)
 show "Installed but not listed (add them to packages/*.txt, or remove them)" "${unlisted[@]}"
 
-if has snap; then
+mapfile -t stale < <(stale_python_packages)
+show "Built for an older Python, so they fail to start (./install.sh rebuilds them)" "${stale[@]}"
+problems=$((problems + ${#stale[@]}))
+
+snap_missing=()
+if has snap && [[ ! -S /run/snapd.socket ]]; then
+    info "snapd is not running, so the snaps were not checked"
+elif has snap; then
     mapfile -t snaps < <(list_words "$DOTFILES/packages/snap.txt" | sort -u)
-    mapfile -t snap_missing < <(for app in "${snaps[@]}"; do snap list "$app" > /dev/null 2>&1 || echo "$app"; done)
+    mapfile -t snap_missing < <(for app in "${snaps[@]}"; do timeout 20 snap list "$app" > /dev/null 2>&1 || echo "$app"; done)
     show "Snaps listed but not installed" "${snap_missing[@]}"
     problems=$((problems + ${#snap_missing[@]}))
 fi
 
-(( ${#missing[@]} + ${#unlisted[@]} )) || ok "Installed packages match the lists"
+(( ${#missing[@]} + ${#unlisted[@]} + ${#stale[@]} )) || ok "Installed packages match the lists"
 
 section "Links"
 unlinked=()
@@ -52,6 +59,8 @@ check_package() {
             F) [[ "$(realpath -m -- "$dst")" == "$(realpath -- "$pkg/$rel")" ]] && continue ;;
             D) folder_linked "$dst" "$pkg/$rel" && continue
                if [[ -d "$dst" && ! -L "$dst" ]]; then unlinked+=("$(tilde "$dst")/"); continue; fi ;;
+            C) [[ -f "$dst" && ! -L "$dst" ]] && continue
+               if links_into_repo "$dst"; then unlinked+=("$(tilde "$dst")"); continue; fi ;;
             *) continue ;;
         esac
         if [[ -e "$dst" || -L "$dst" ]]; then blocked+=("$(tilde "$dst")"); else unlinked+=("$(tilde "$dst")"); fi
@@ -59,7 +68,7 @@ check_package() {
 }
 for dir in "$DOTFILES"/config/*/ "$DOTFILES"/home/*/; do check_package "$dir" "$HOME"; done
 check_package "$DOTFILES/bin" "$HOME/.local/bin"
-show "Not linked yet" "${unlinked[@]}"
+show "Not linked or copied yet" "${unlinked[@]}"
 show "Blocked by another file (./install.sh moves it to a backup)" "${blocked[@]}"
 problems=$((problems + ${#unlinked[@]} + ${#blocked[@]}))
 (( ${#unlinked[@]} + ${#blocked[@]} )) || ok "Every config file is linked"

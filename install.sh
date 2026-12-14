@@ -24,6 +24,7 @@ usage() {
     cat << EOF
 Usage: ./install.sh           install this desktop, or sync it with the repository
        ./install.sh doctor    show where the system differs from the repository
+       ./install.sh check     lint the repository's scripts, configs and package lists
 
 Safe to run any number of times. Each run is saved to
 ~/.local/state/dotfiles/logs/latest.log (read it with less -R).
@@ -79,10 +80,10 @@ summary() {
     fi
 }
 
-doctor=0
+command=install
 case "$*" in
     "") ;;
-    doctor) doctor=1 ;;
+    doctor | check) command="$*" ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -90,8 +91,8 @@ esac
 (( EUID != 0 )) || die "Run this as your own user, not root: it uses sudo where needed."
 [[ -f /etc/arch-release ]] || die "This installer is for Arch Linux."
 
-if (( doctor )); then
-    bash "$DOTFILES/install/steps/doctor.sh" && exit 0 || exit 1
+if [[ "$command" != install ]]; then
+    bash "$DOTFILES/install/$command.sh" && exit 0 || exit 1
 fi
 
 LOG_DIR="$STATE_DIR/logs"

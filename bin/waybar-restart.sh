@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-
-log="/tmp/waybar-restart.log"
+log="${XDG_STATE_HOME:-$HOME/.local/state}/waybar.log"
+mkdir -p "${log%/*}"
+: > "$log"
 
 timeout 5 killall -q -w waybar || killall -q -9 waybar
 

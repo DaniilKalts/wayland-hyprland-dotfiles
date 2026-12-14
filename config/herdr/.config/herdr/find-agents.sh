@@ -3,7 +3,7 @@
 if ! response=$(herdr agent list 2>&1); then
     printf '%s\n' "$response" >&2
     printf 'Press Enter to close. '
-    read -r ignored
+    read -r _
     exit 1
 fi
 
@@ -17,7 +17,7 @@ if ! rows=$(printf '%s\n' "$response" | jq -r '
     | @tsv
 '); then
     printf 'Could not read the agent list. Press Enter to close. '
-    read -r ignored
+    read -r _
     exit 1
 fi
 
@@ -26,13 +26,13 @@ if [ -z "$rows" ]; then
     header='No active agents  ·  Esc to close'
 fi
 
-if pane=$(printf '%s' "$rows" | FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= fzf \
+if pane=$(printf '%s' "$rows" | FZF_DEFAULT_OPTS='' FZF_DEFAULT_OPTS_FILE='' fzf \
     --layout=reverse --no-multi --ignore-case --prompt='Agent ❯ ' --header="$header" \
     --delimiter="$(printf '\t')" --with-nth=2.. --accept-nth=1); then
     if ! response=$(herdr agent focus "$pane" 2>&1); then
         printf '%s\n' "$response" >&2
         printf 'Press Enter to close. '
-        read -r ignored
+        read -r _
         exit 1
     fi
 fi

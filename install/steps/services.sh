@@ -6,12 +6,16 @@ if ! systemd_running; then
     warn "systemd is not running here (chroot or container): units are enabled, not started"
 fi
 
+in_use() { systemctl is-enabled -q "$1" 2> /dev/null || systemctl is-active -q "$1" 2> /dev/null; }
+
+# Starting NetworkManager while another network service runs would drop the
+# connection this install still needs: then it only takes over from the next boot.
 if systemctl is-enabled -q NetworkManager.service 2> /dev/null; then
     enable_unit NetworkManager.service
 else
     others=()
-    for unit in systemd-networkd.service iwd.service; do
-        if systemctl is-enabled -q "$unit" 2> /dev/null; then others+=("$unit"); fi
+    for unit in systemd-networkd.service iwd.service dhcpcd.service; do
+        if in_use "$unit"; then others+=("$unit"); fi
     done
     if (( ${#others[@]} )); then
         sudo systemctl enable --quiet NetworkManager.service

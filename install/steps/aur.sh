@@ -16,6 +16,16 @@ fi
 mapfile -t wanted < <(wanted_aur_packages)
 install_missing yay "${wanted[@]}"
 
+mapfile -t stale < <(stale_python_packages)
+if (( ${#stale[@]} )); then
+    info "Rebuilding for the current Python: ${stale[*]}"
+    if yay -S --rebuild "${YAY_FLAGS[@]}" "${stale[@]}"; then
+        ok "Rebuilt ${#stale[@]} AUR packages for the current Python"
+    else
+        fail "Could not rebuild ${stale[*]} for the current Python. Run 'yay -S --rebuild ${stale[*]}' to see why"
+    fi
+fi
+
 info "Upgrading AUR packages"
 if yay -Sua "${YAY_FLAGS[@]}"; then
     ok "AUR packages are up to date"
