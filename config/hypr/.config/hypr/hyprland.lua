@@ -1,5 +1,6 @@
 local modules = {
     "modules.monitors",
+    "modules.workspaces",
     "modules.autostart",
     "modules.environment",
     "modules.options",
