@@ -20,7 +20,7 @@ GTK_SETTINGS=(
     "cursor-theme Dracula-cursors"
     "cursor-size 24"
     "color-scheme prefer-dark"
-    "font-name JetBrains Mono 10"
+    "font-name Noto Sans 10"
     "monospace-font-name JetBrains Mono 10"
 )
 session=()
@@ -36,7 +36,7 @@ else
             applied=0
         fi
     done
-    if (( applied )); then ok "GTK uses Dracula and JetBrains Mono"; fi
+    if (( applied )); then ok "GTK uses Dracula, Noto Sans and JetBrains Mono"; fi
 fi
 
 if has code; then

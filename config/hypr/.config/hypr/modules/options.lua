@@ -50,6 +50,10 @@ hl.config({
         force_default_wallpaper = 0,
         vrr = 0,
     },
+    render = {
+        -- Stop fullscreen Electron apps from flipping the monitors into HDR.
+        cm_auto_hdr = 0,
+    },
     debug = {
         vfr = true,
     },
