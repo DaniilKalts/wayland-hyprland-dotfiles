@@ -57,7 +57,7 @@ thunar gvfs tumbler yazi ffmpegthumbnailer poppler resvg
 grim slurp satty imagemagick silicon flameshot gpick viewnior feh
 
 # Media
-obs-studio vlc cava mpd rmpc
+obs-studio vlc mpv cava
 
 # Browsers & Internet
 firefox-developer-edition torbrowser-launcher tor qbittorrent

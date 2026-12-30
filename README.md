@@ -137,11 +137,11 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 | `dotfiles` | Creates the home folders, links `config/` and `home/` into `~` and `bin/` into `~/.local/bin`, copies the wallpapers. |
 | `packages` | Installs `packages/pacman.txt`, plus the GPU drivers, CPU microcode and kernel headers detected for this machine. |
 | `aur` | Builds `yay` if needed, installs `packages/aur.txt`, rebuilds AUR packages left on an older Python, and upgrades AUR packages. |
-| `apps` | Flatpak (`packages/flatpak.txt`), Snap (`packages/snap.txt`), global npm packages (`packages/npm.txt`), Whisper for `yt-transcript.sh` (with CUDA on an NVIDIA GPU) and Claude Code. |
+| `apps` | Flatpak (`packages/flatpak.txt`), Snap (`packages/snap.txt`), global npm packages (`packages/npm.txt`), Whisper for `yt-transcript.sh` (with CUDA on an NVIDIA GPU), Claude Code, and the default apps for folders, images, PDFs, video, audio and text. |
 | `shell` | Oh My Zsh, Powerlevel10k and the zsh plugins; zsh as the login shell. |
 | `services` | NetworkManager, Bluetooth, Docker, libvirt, PostgreSQL (its database cluster is created once), weekly mirror, package-cache and SSD-trim timers; the `docker` and `libvirt` groups. |
 | `neovim` | The pinned Neovim release and its plugins at the commits in `lazy-lock.json`. |
-| `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service), MPD (user service). |
+| `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service). |
 | `theme` | Dracula GTK theme, icons and cursor, JetBrains Mono as the GTK font, and Dracula for VS Code, Telegram and LibreOffice (see Notes). |
 
 ### Layout

@@ -6,9 +6,10 @@ export ZSH="$HOME/.oh-my-zsh"
 export EDITOR='nvim'
 export HIST_STAMPS="%F %T"
 export PNPM_HOME="$HOME/.local/share/pnpm"
+export GOPATH="$HOME/.local/share/go"
 
 typeset -U path
-path=(~/.cargo/bin $PNPM_HOME ~/.npm-global/bin ~/.local/bin ~/go/bin /snap/bin $path)
+path=(~/.cargo/bin $PNPM_HOME ~/.npm-global/bin ~/.local/bin $GOPATH/bin /snap/bin $path)
 
 export FZF_DEFAULT_OPTS='--ansi --color=fg:#f8f8f2,bg:#282a36,hl:#bd93f9 --color=fg+:#f8f8f2,bg+:#44475a,hl+:#bd93f9 --color=info:#ffb86c,prompt:#50fa7b,pointer:#ff79c6 --color=marker:#ff79c6,spinner:#ffb86c,header:#6272a4'
 export EZA_COLORS="uu=36:gu=37:sn=32:sb=32:da=34:ur=34:uw=35:ux=36:ue=36:gr=34:gw=35:gx=36:tr=34:tw=35:tx=36:"

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Neovim
+GenericName=Text Editor
+Comment=Edit text files
+Exec=kitty --single-instance nvim %F
+Icon=nvim
+Categories=Utility;TextEditor;
+MimeType=text/plain;

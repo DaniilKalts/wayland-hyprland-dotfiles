@@ -13,7 +13,7 @@ STEPS=(
     "dotfiles:Home folders, config links and wallpapers"
     "packages:Packages from the official repositories"
     "aur:AUR helper and AUR packages"
-    "apps:Flatpak, Snap and npm apps, Whisper, Claude Code"
+    "apps:Flatpak, Snap and npm apps, Whisper, Claude Code, default apps"
     "shell:Zsh, Oh My Zsh and plugins"
     "services:System services, timers and user groups"
     "neovim:Pinned Neovim and its plugins"

@@ -96,3 +96,25 @@ else
         fail "Claude Code install failed. Run: curl -fsSL https://claude.ai/install.sh | bash"
     fi
 fi
+
+DEFAULT_APPS=(
+    "thunar inode/directory"
+    "viewnior image/png image/jpeg image/gif image/webp image/bmp image/tiff image/avif image/heif image/heic image/jxl image/vnd.microsoft.icon"
+    "org.pwmt.zathura application/pdf"
+    "mpv video/mp4 video/matroska video/x-matroska video/webm video/vnd.avi video/x-msvideo video/quicktime video/mpeg video/mp2t video/ogg video/x-flv video/x-m4v video/3gpp video/x-ms-wmv video/x-ms-asf"
+    "mpv audio/mpeg audio/flac audio/vnd.wave audio/x-wav audio/ogg audio/x-vorbis+ogg audio/x-opus+ogg audio/opus audio/mp4 audio/x-m4a audio/aac audio/x-hx-aac-adts audio/x-ms-wma"
+    "nvim text/plain text/x-shellscript text/x-python text/x-script.python text/javascript application/json text/xml application/xml text/x-c text/x-c++ text/x-java text/x-makefile text/x-diff"
+)
+if has xdg-mime; then
+    for entry in "${DEFAULT_APPS[@]}"; do
+        read -ra words <<< "$entry"
+        xdg-mime default "${words[0]}.desktop" "${words[@]:1}"
+    done
+    if [[ "$(xdg-mime query default inode/directory)" == thunar.desktop ]]; then
+        ok "Files open in Thunar, Viewnior, Zathura, mpv and Neovim"
+    else
+        fail "Could not set the default apps in ~/.config/mimeapps.list"
+    fi
+else
+    fail "xdg-mime is missing (xdg-utils comes from packages/pacman.txt)"
+fi
