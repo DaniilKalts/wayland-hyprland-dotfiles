@@ -83,6 +83,7 @@
 - **Power menu** - `super + q`
 - **AI menu** - `super + a`
 - **IDE menu** - `super + i`
+- **Emoji picker** - `super + .`
 - **Wallpaper selector** - `super + shift + s`
 - **Screenshot the screen to a file** - `super + p`
 - **Screenshot a region and annotate it** - `super + shift + p`
@@ -140,7 +141,7 @@ Keep the repository where you cloned it: the configs in `~` are links into it, s
 | `shell` | Oh My Zsh, Powerlevel10k and the zsh plugins; zsh as the login shell. |
 | `services` | NetworkManager, Bluetooth, Docker, libvirt, PostgreSQL (its database cluster is created once), weekly mirror, package-cache and SSD-trim timers; the `docker` and `libvirt` groups. |
 | `neovim` | The pinned Neovim release and its plugins at the commits in `lazy-lock.json`. |
-| `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service). |
+| `tools` | The Yazi flavor, Tmux plugins, Espanso (input group, capability, user service), MPD (user service). |
 | `theme` | Dracula GTK theme, icons and cursor, JetBrains Mono as the GTK font, and Dracula for VS Code, Telegram and LibreOffice (see Notes). |
 
 ### Layout

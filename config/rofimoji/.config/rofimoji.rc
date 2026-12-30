@@ -1,0 +1,7 @@
+selector = rofi
+selector-args = -theme emoji
+use-icons = true
+skin-tone = neutral
+prompt = Emoji
+max-recent = 0
+keybinding-copy = Control+c

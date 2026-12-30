@@ -5,7 +5,7 @@ base-devel git stow pciutils man-db less openssh
 
 # Desktop: Hyprland & Wayland
 hyprland hyprlock hypridle hyprpicker
-waybar dunst swaybg wofi wl-clipboard wl-clip-persist libnotify
+waybar dunst swaybg wofi rofi rofimoji wtype wl-clipboard wl-clip-persist libnotify
 polkit-gnome gnome-keyring xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
 dconf gsettings-desktop-schemas
 xdg-user-dirs xdg-utils qt5-wayland qt6-wayland qt6ct
@@ -57,7 +57,7 @@ thunar gvfs tumbler yazi ffmpegthumbnailer poppler resvg
 grim slurp satty imagemagick silicon flameshot gpick viewnior feh
 
 # Media
-obs-studio vlc cava
+obs-studio vlc cava mpd rmpc
 
 # Browsers & Internet
 firefox-developer-edition torbrowser-launcher tor qbittorrent

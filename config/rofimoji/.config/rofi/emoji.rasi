@@ -1,0 +1,94 @@
+// Emoji grid for rofimoji, in the same Dracula look as the wofi menus.
+
+configuration {
+  show-icons: true;
+
+  // Match from the start of words and put the closest name first.
+  matching: "prefix";
+  sort: true;
+  sorting-method: "normal";
+
+  // Left/Right move through the grid instead of the search text.
+  kb-move-char-back: "Control+b";
+  kb-move-char-forward: "Control+f";
+  kb-row-left: "Left,Control+Page_Up";
+  kb-row-right: "Right,Control+Page_Down";
+
+  // Free Ctrl+C for rofimoji's copy action.
+  kb-secondary-copy: "";
+
+  // Pick with a single click.
+  me-select-entry: "";
+  me-accept-entry: "MousePrimary";
+}
+
+* {
+  font: "Noto Sans 12";
+  background-color: transparent;
+  text-color: #f8f8f2;
+}
+
+window {
+  width: 600px;
+  // A few spare pixels: at its automatic height rofi drops the sixth row.
+  height: 448px;
+  location: center;
+  anchor: center;
+  border: 2px;
+  border-color: #bd93f9;
+  border-radius: 10px;
+  background-color: #282a36;
+}
+
+mainbox {
+  padding: 10px;
+  spacing: 10px;
+  children: [ inputbar, listview, textbox-current-entry ];
+}
+
+inputbar {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: #44475a;
+  children: [ entry ];
+}
+
+entry {
+  placeholder: "Search emojis";
+  placeholder-color: #6272a4;
+}
+
+listview {
+  columns: 10;
+  lines: 6;
+  flow: horizontal;
+  fixed-height: true;
+  fixed-columns: true;
+  cycle: false;
+  scrollbar: false;
+  spacing: 0px;
+}
+
+element {
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  children: [ element-icon ];
+}
+
+element selected {
+  background-color: #44475a;
+}
+
+element-icon {
+  size: 36px;
+  horizontal-align: 0.5;
+  cursor: inherit;
+}
+
+// Name and keywords of the highlighted emoji.
+textbox-current-entry {
+  padding: 2px 4px;
+  markup: true;
+  text-color: #bd93f9;
+}
