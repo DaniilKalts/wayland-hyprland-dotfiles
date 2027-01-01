@@ -27,6 +27,16 @@ hl.window_rule({
     border_size = 0,
 })
 
+hl.window_rule({
+    match = { class = "^(clipse)$" },
+    float = true,
+    size = { 900, 600 },
+    center = true,
+    pin = true,
+    stay_focused = true,
+    dim_around = true,
+})
+
 hl.layer_rule({ match = { namespace = "waybar" }, no_anim = true })
 
 -- Keep last so the fade overrides other opacity rules.

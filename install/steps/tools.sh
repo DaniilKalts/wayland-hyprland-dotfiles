@@ -20,6 +20,12 @@ if [[ -x "$TPM/bin/install_plugins" ]]; then
     ok "Tmux plugins are installed"
 fi
 
+if bash "$DOTFILES/bin/install-clipse.sh"; then
+    ok "Clipse is installed"
+else
+    fail "Clipse install failed. Run 'bash bin/install-clipse.sh' to see why"
+fi
+
 if has espanso; then
     add_to_group input "espanso reads the keyboard"
 

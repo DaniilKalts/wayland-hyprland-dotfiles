@@ -17,7 +17,7 @@ STEPS=(
     "shell:Zsh, Oh My Zsh and plugins"
     "services:System services, timers and user groups"
     "neovim:Pinned Neovim and its plugins"
-    "tools:Yazi, Tmux and Espanso"
+    "tools:Yazi, Tmux, Clipse and Espanso"
     "theme:Dracula for GTK, icons and apps"
 )
 usage() {

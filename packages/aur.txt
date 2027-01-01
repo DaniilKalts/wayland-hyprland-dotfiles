@@ -1,5 +1,5 @@
 # Desktop: Hyprland & Wayland
-espanso-wayland waypaper clipse wayloupe
+espanso-wayland waypaper wayloupe
 
 # Network
 wifitui
